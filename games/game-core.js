@@ -87,6 +87,15 @@
   function enhanceNav(gameId) {
     const nav = document.querySelector('nav');
     if (!nav) return;
+    if (!document.getElementById('dong-game-mobile-style')) {
+      const style = document.createElement('style');
+      style.id = 'dong-game-mobile-style';
+      style.textContent =
+        'nav{flex-wrap:wrap;gap:8px;}' +
+        'nav .back,nav .sfx-btn{white-space:nowrap;}' +
+        '@media(max-width:480px){nav{padding:12px 14px!important;}nav .nav-title{font-size:1rem!important;}nav .back{font-size:12px!important;}nav .sfx-btn{padding:5px 8px!important;font-size:11.5px!important;}}';
+      document.head.appendChild(style);
+    }
     const inFrame = window.self !== window.top;
     const backLinks = nav.querySelectorAll('a.back');
     backLinks.forEach((a) => {
@@ -99,7 +108,7 @@
     });
     if (!inFrame && !nav.querySelector('.blog-home-link')) {
       const leftWrap = document.createElement('div');
-      leftWrap.style.cssText = 'display:flex;align-items:center;gap:12px;';
+      leftWrap.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;';
       const firstBack = nav.querySelector('a.back');
       if (firstBack) {
         firstBack.parentNode.insertBefore(leftWrap, firstBack);
@@ -116,7 +125,7 @@
       soundBtn = document.createElement('button');
       soundBtn.className = 'sfx-btn';
       soundBtn.type = 'button';
-      soundBtn.style.cssText = 'background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.16);color:#f0ede8;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit;';
+      soundBtn.style.cssText = 'background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.16);color:#f0ede8;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap;';
       const renderMute = () => { soundBtn.textContent = isMuted() ? '🔇 静音' : '🔊 音效'; };
       renderMute();
       soundBtn.addEventListener('click', () => {

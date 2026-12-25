@@ -10,8 +10,8 @@ window.DONG_POSTS = [
       "个人博客"
     ],
     "readTime": "4 分钟",
-    "summary": "记录如何把原先分散在 mybackground 和 webgames 两个仓库的主页与小游戏整合到一起，解决 CNAME 冲突并统一视觉风格。",
-    "content": "## 为什么要改造？\n\n之前 `mybackground` 放着个人主页，而 `webgames` 绑定着 `donghaha.online` 跑网页小游戏。因为 GitHub Pages 同一时间只能让一个仓库绑定同一个自定义域名，两个站一直是割裂的。\n\n## 这次改了什么\n\n1. **主页升级为个人博客**：保留动态氛围背景、时段问候和 Konami 彩蛋，新增文章分类筛选、全文搜索、Markdown 阅读器，以及本地草稿写作与导出工具。\n2. **小游戏全面升级并入同仓库**：把 8 款小游戏全部整合到 `/games/` 目录，新增 Web Audio 合成音效、统一顶栏导航、本地最高分统计，并为 2048（撤回）、贪吃蛇（穿墙/金苹果/变速）、俄罗斯方块（虚影落点/暂存）、扫雷（首击安全/手机插旗模式）补齐了核心手感。\n3. **单一域名统一入口**：移除旧 `webgames` 仓库里的 `CNAME`，只保留 `mybackground` 的 `CNAME = donghaha.online`，这样访问 `donghaha.online` 和 `roman666123.github.io/mybackground/` 都会进入同一个个人博客。\n\n## 后续计划\n\n- 持续在博客里记录独立游戏原型开发、Linux 折腾笔记和踩坑复盘。\n- 给棋类游戏（五子棋 / 围棋 / 军旗）继续加强 AI 评估深度。"
+    "summary": "记录如何把原先分散在 mybackground 和 webgames 两个仓库的主页与小游戏整合到一起，解决 CNAME 冲突、接入个人知识库并统一水墨风格。",
+    "content": "## 为什么要改造？\n\n之前 `mybackground` 放着个人主页，而 `webgames` 绑定着 `donghaha.online` 跑网页小游戏。因为 GitHub Pages 同一时间只能让一个仓库绑定同一个自定义域名，两个站一直是割裂的。\n\n## 这次改了什么\n\n1. **主页升级为个人博客与知识库**：保留时段问候和 Konami 彩蛋，支持文章分类筛选、全文搜索与完整 Markdown 阅读器；同时新增「藏书阁」个人知识库，往仓库 `knowledge/` 目录提交 `.md` 笔记即可通过 GitHub Actions 自动同步上线，且仅限本人仓库权限发布，杜绝访客误写。\n2. **小游戏全面升级并入同仓库**：把 8 款小游戏全部整合到 `/games/` 目录，新增 Web Audio 合成音效、统一顶栏导航、本地最高分统计，并为 2048（撤回）、贪吃蛇（穿墙/金苹果/变速）、俄罗斯方块（虚影落点/暂存）、扫雷（首击安全/手机插旗模式）补齐了核心手感。\n3. **单一域名统一入口**：移除旧 `webgames` 仓库里的 `CNAME`，只保留 `mybackground` 的 `CNAME = donghaha.online`，这样访问 `donghaha.online` 和 `itdonghaha.github.io/mybackground/` 都会进入同一个个人主页。\n\n## 后续计划\n\n- 持续在博客和知识库里沉淀 AI 排坑总结、Linux 折腾笔记与开发复盘。\n- 给棋类游戏（五子棋 / 围棋 / 军旗）继续加强 AI 评估深度。"
   },
   {
     "id": "bilibili-anime-viz",
@@ -26,7 +26,7 @@ window.DONG_POSTS = [
     ],
     "readTime": "6 分钟",
     "summary": "复盘本科毕设项目 `bishe` 的整体架构设计：如何用 Playwright 采集番剧数据、MySQL 清洗建模，并在前端做出高可读性的多维可视化看板。",
-    "content": "## 项目背景\n\n平时很喜欢在 B 站追番，毕设就选了「基于 Bilibili 的动漫数据可视化系统的设计与实现」（仓库 `roman666123/bishe`）。\n\n## 核心技术栈\n\n- **数据采集**：使用 Playwright 处理动态渲染页面与接口抓取，做好请求节流和异常重试。\n- **后端与存储**：Python + Flask 提供 REST 接口，MySQL 负责番剧评分、播放量、追番人数与标签关系的持久化。\n- **前端可视化**：基于 ECharts 搭建多维度图表，支持按季度、题材标签、评分分布交互式下钻。\n\n## 几个实用经验\n\n- 清洗阶段把「万/亿」等中文计数单位统一转为整数，能省掉大量前端排序和聚合的麻烦。\n- 图表配色尽量保持克制，暗色底配高对比主色更容易一眼看出趋势。"
+    "content": "## 项目背景\n\n平时很喜欢在 B 站追番，毕设就选了「基于 Bilibili 的动漫数据可视化系统的设计与实现」（仓库 `itdonghaha/bishe`）。\n\n## 核心技术栈\n\n- **数据采集**：使用 Playwright 处理动态渲染页面与接口抓取，做好请求节流和异常重试。\n- **后端与存储**：Python + Flask 提供 REST 接口，MySQL 负责番剧评分、播放量、追番人数与标签关系的持久化。\n- **前端可视化**：基于 ECharts 搭建多维度图表，支持按季度、题材标签、评分分布交互式下钻。\n\n## 几个实用经验\n\n- 清洗阶段把「万/亿」等中文计数单位统一转为整数，能省掉大量前端排序和聚合的麻烦。\n- 图表配色尽量保持克制，暗色底配高对比主色更容易一眼看出趋势。"
   },
   {
     "id": "webgames-polish-notes",
