@@ -4,14 +4,14 @@
   const REPO_BLOB_BASE = 'https://github.com/itdonghaha/mybackground/blob/main/';
 
   const GAMES = [
-    { id: 'gomoku', title: '五子棋', icon: '⚫', type: '棋道博弈', desc: '黑白对弈，人机/双人皆宜，已接入统一顶栏与清脆落子音效。', file: 'games/gomoku.html', statLabel: '对弈' },
-    { id: 'weiqi', title: '围棋', icon: '⚪', type: '棋道博弈', desc: '十九路纹枰，支持提子、悔棋与 AI 应对，静心手谈。', file: 'games/weiqi.html', statLabel: '对弈' },
-    { id: 'junqi', title: '军旗', icon: '🚩', type: '棋道博弈', desc: '楚河汉界随机布阵，司令、地雷、炸弹全员列阵，夺旗制胜。', file: 'games/junqi.html', statLabel: '对弈' },
-    { id: '2048', title: '2048 · 进阶', icon: '🔢', type: '益智清玩', desc: '新增撤回一步、合并动效与音效，支持触屏滑动与冲刺 4096。', file: 'games/2048.html', statLabel: '最高分' },
-    { id: 'minesweeper', title: '扫雷 · 进阶', icon: '💣', type: '益智清玩', desc: '首击必安全，支持三级难度、手机插旗切换与最快通关纪录。', file: 'games/minesweeper.html', statLabel: '最快' },
-    { id: 'memory', title: '翻牌记忆 · 进阶', icon: '🃏', type: '益智清玩', desc: '新增 4×4 / 4×6 难度、连击计数与最少步数本地榜单。', file: 'games/memory.html', statLabel: '最少步' },
-    { id: 'snake', title: '贪吃蛇 · 进阶', icon: '🐍', type: '街机雅趣', desc: '三档速度、穿墙开关、金苹果加分、空格暂停与手机方向盘。', file: 'games/snake.html', statLabel: '最高分' },
-    { id: 'tetris', title: '俄罗斯方块 · 进阶', icon: '🧱', type: '街机雅趣', desc: '新增虚影落点预览、暂存方块(C)、最高分持久化与触控按键。', file: 'games/tetris.html', statLabel: '最高分' }
+    { id: 'gomoku', title: '五子棋', icon: '⚫', type: '棋道博弈', desc: '支持入门/进阶/大师三档 AI 难度、黑白选边、双人对战与五连高亮。', file: 'games/gomoku.html', statLabel: '胜局' },
+    { id: 'weiqi', title: '围棋', icon: '⚪', type: '棋道博弈', desc: '支持 9/13/19 路切换、入门/进阶/大师三档 AI、打劫禁着与中国数子点目。', file: 'games/weiqi.html', statLabel: '胜局' },
+    { id: 'junqi', title: '军旗', icon: '🚩', type: '棋道博弈', desc: '标准 12×5 棋盘，支持三档 AI、明暗棋切换、行营保护与工兵铁路拐弯。', file: 'games/junqi.html', statLabel: '胜局' },
+    { id: '2048', title: '2048 · 进阶', icon: '🔢', type: '益智清玩', desc: '支持最多 5 步撤回、精准合并动效、触屏滑动与冲刺 4096。', file: 'games/2048.html', statLabel: '最高分' },
+    { id: 'minesweeper', title: '扫雷 · 进阶', icon: '💣', type: '益智清玩', desc: '首击必安全，支持数字双击扫清、三级难度、手机自适应排版与插旗模式。', file: 'games/minesweeper.html', statLabel: '最快' },
+    { id: 'memory', title: '翻牌记忆 · 进阶', icon: '🃏', type: '益智清玩', desc: '支持 4×3 / 4×4 / 4×6 三档难度、连击与用时统计、最少步榜单。', file: 'games/memory.html', statLabel: '最少步' },
+    { id: 'snake', title: '贪吃蛇 · 进阶', icon: '🐍', type: '街机雅趣', desc: '三档速度、穿墙与障碍模式、方向队列防误触、金苹果倒计时与手机方向盘。', file: 'games/snake.html', statLabel: '最高分' },
+    { id: 'tetris', title: '俄罗斯方块 · 进阶', icon: '🧱', type: '街机雅趣', desc: '7-Bag 随机、三档起始速度、虚影落点、暂存方块与手机单屏布局。', file: 'games/tetris.html', statLabel: '最高分' }
   ];
 
   let activeCat = '全部';
@@ -414,7 +414,9 @@
       const st = stats[g.id] || {};
       let badgeText = '待入局';
       if (st.best !== null && st.best !== undefined) {
-        badgeText = g.id === 'minesweeper' ? `${g.statLabel} ${st.best}s` : `${g.statLabel} ${st.best}`;
+        badgeText = g.id === 'minesweeper' ? `${g.statLabel} ${st.best}s` : g.id === 'memory' ? `${g.statLabel} ${st.best}步` : `${g.statLabel} ${st.best}`;
+      } else if (st.wins > 0) {
+        badgeText = `胜 ${st.wins} 局`;
       } else if (st.plays > 0) {
         badgeText = `已游 ${st.plays} 局`;
       }

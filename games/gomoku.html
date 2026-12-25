@@ -2,214 +2,712 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>五子棋 — donghaha.online</title>
-<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+SC:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="game-shared.css">
 <style>
-:root{--bg:#0a0a0f;--surface:#13131a;--surface2:#1c1c26;--accent:#f0e040;--accent2:#ff6b35;--text:#f0ede8;--muted:#6b6880;--border:rgba(240,224,64,0.15)}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
-body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(240,224,64,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(240,224,64,0.03) 1px,transparent 1px);background-size:60px 60px}
-nav{width:100%;max-width:900px;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
-.back{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--muted);font-size:13px;letter-spacing:0.05em;transition:color 0.2s}
-.back:hover{color:var(--accent)}
-.nav-title{font-family:'Dela Gothic One',sans-serif;font-size:1.1rem;color:var(--accent)}
-.wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:16px;padding:0 16px 40px}
-.status-bar{display:flex;align-items:center;gap:20px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 24px}
-.stone{width:16px;height:16px;border-radius:50%;display:inline-block;border:1px solid rgba(255,255,255,0.2)}
-.stone.black{background:radial-gradient(circle at 35% 35%,#555,#000)}
-.stone.white{background:radial-gradient(circle at 35% 35%,#fff,#bbb)}
-.status-text{font-size:14px;font-weight:500}
-.btn-row{display:flex;gap:10px}
-.btn{padding:8px 18px;font-size:13px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;transition:background 0.2s,border-color 0.2s;font-family:'Noto Sans SC',sans-serif}
-.btn:hover{background:var(--surface);border-color:rgba(240,224,64,0.4)}
-canvas{display:block;cursor:crosshair;border-radius:12px;border:1px solid var(--border)}
-.log{font-size:12px;color:var(--muted);height:18px}
-.mode-row{display:flex;gap:8px}
-.mode-btn{padding:6px 16px;font-size:12px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all 0.2s;font-family:'Noto Sans SC',sans-serif}
-.mode-btn.active{background:var(--accent);color:#000;border-color:var(--accent)}
+.board-shell {
+  width: min(100%, 540px);
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+}
+canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.stone {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
+}
+.stone.black { background: radial-gradient(circle at 35% 35%, #555, #050505); }
+.stone.white { background: radial-gradient(circle at 35% 35%, #fff, #c4c0b8); }
+.stone.active { box-shadow: 0 0 0 2px var(--gold); }
+.status-text { font-size: 14px; font-weight: 600; text-align: center; }
+.turn-meta { font-size: 12px; color: var(--muted); }
+.ai-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; }
+.ai-controls[hidden] { display: none; }
 </style>
 </head>
 <body>
 <nav>
-  <a class="back" href="../index.html#games">← 返回首页</a>
-  <div class="nav-title">五子棋</div>
-  <div style="width:80px"></div>
+  <a class="back" href="../index.html#games">← 游戏大厅</a>
+  <div class="nav-title">五子棋 · 对弈</div>
+  <div></div>
 </nav>
-<div class="wrap">
-  <div class="mode-row">
-    <button class="mode-btn active" onclick="setMode('ai')" id="btn-ai">人机对战</button>
-    <button class="mode-btn" onclick="setMode('pvp')" id="btn-pvp">双人对战</button>
+
+<div class="game-wrap">
+  <div class="control-bar">
+    <div class="seg-group" id="modeGroup">
+      <button class="pill-btn active" data-mode="ai" type="button">人机对战</button>
+      <button class="pill-btn" data-mode="pvp" type="button">双人对战</button>
+    </div>
+    <div class="ai-controls" id="aiControls">
+      <div class="seg-group" id="diffGroup">
+        <span class="seg-label">难度</span>
+        <button class="pill-btn diff-easy" data-diff="easy" type="button">入门</button>
+        <button class="pill-btn diff-medium active" data-diff="medium" type="button">进阶</button>
+        <button class="pill-btn diff-hard" data-diff="hard" type="button">大师</button>
+      </div>
+      <div class="seg-group" id="sideGroup">
+        <span class="seg-label">执子</span>
+        <button class="pill-btn active" data-side="1" type="button">执黑先手</button>
+        <button class="pill-btn" data-side="2" type="button">执白后手</button>
+      </div>
+    </div>
   </div>
-  <div class="status-bar">
-    <span class="stone black" id="s-black"></span>
-    <span class="status-text" id="status">你先走 — 黑棋</span>
+
+  <div class="status-card">
+    <span class="stone black active" id="s-black"></span>
+    <span class="status-text" id="status">你先行 — 黑棋</span>
     <span class="stone white" id="s-white"></span>
+    <span class="turn-meta" id="stepCount">第 0 手</span>
   </div>
-  <canvas id="cv"></canvas>
-  <div class="btn-row">
-    <button class="btn" onclick="resetGame()">重新开始</button>
-    <button class="btn" onclick="undoMove()">悔棋</button>
+
+  <div class="board-shell">
+    <canvas id="cv"></canvas>
   </div>
-  <div class="log" id="log"></div>
+
+  <div class="control-bar">
+    <button class="btn btn-primary" id="resetBtn" type="button">重新开始</button>
+    <button class="btn" id="undoBtn" type="button">↩ 悔棋</button>
+  </div>
+  <div class="game-msg" id="log">点击棋盘交叉点落子</div>
+  <div class="game-hint">大师难度启用 3 层 Alpha-Beta 推演，可识别活四、双活三与冲四杀招</div>
 </div>
-<script>
-const N=15,CELL=36,PAD=28,W=PAD*2+(N-1)*CELL;
-const cv=document.getElementById('cv');
-const ctx=cv.getContext('2d');
-cv.width=W;cv.height=W;
-let board,history,gameOver,playerTurn,mode='ai';
 
-function setMode(m){
-  mode=m;
-  document.getElementById('btn-ai').classList.toggle('active',m==='ai');
-  document.getElementById('btn-pvp').classList.toggle('active',m==='pvp');
-  resetGame();
-}
-
-function resetGame(){
-  board=Array.from({length:N},()=>Array(N).fill(0));
-  history=[];gameOver=false;playerTurn=true;
-  const t=mode==='pvp'?'双人模式 — 黑棋先走':'你先走 — 黑棋';
-  setStatus(t);setLog('');draw();
-}
-function setStatus(t){document.getElementById('status').textContent=t}
-function setLog(t){document.getElementById('log').textContent=t}
-
-function draw(){
-  const isDark=true;
-  ctx.fillStyle='#c8a84b';ctx.fillRect(0,0,W,W);
-  ctx.strokeStyle='#8b6914';ctx.lineWidth=0.8;
-  for(let i=0;i<N;i++){
-    ctx.beginPath();ctx.moveTo(PAD+i*CELL,PAD);ctx.lineTo(PAD+i*CELL,PAD+(N-1)*CELL);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(PAD,PAD+i*CELL);ctx.lineTo(PAD+(N-1)*CELL,PAD+i*CELL);ctx.stroke();
-  }
-  [[3,3],[3,11],[7,7],[11,3],[11,11]].forEach(([r,c])=>{
-    ctx.fillStyle='#6b4f0a';ctx.beginPath();ctx.arc(PAD+c*CELL,PAD+r*CELL,3.5,0,Math.PI*2);ctx.fill();
-  });
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
-    if(!board[r][c])continue;
-    const x=PAD+c*CELL,y=PAD+r*CELL,bl=board[r][c]===1;
-    const g=ctx.createRadialGradient(x-3,y-3,2,x,y,CELL*0.45);
-    g.addColorStop(0,bl?'#555':'#fff');g.addColorStop(1,bl?'#000':'#bbb');
-    ctx.beginPath();ctx.arc(x,y,CELL*0.44,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
-    ctx.strokeStyle=bl?'#111':'#888';ctx.lineWidth=0.5;ctx.stroke();
-  }
-  if(history.length){
-    const l=history[history.length-1];
-    ctx.strokeStyle=l.who===1?'#f00':'#00f';ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.arc(PAD+l.c*CELL,PAD+l.r*CELL,5,0,Math.PI*2);ctx.stroke();
-  }
-}
-
-function checkWin(r,c,who){
-  const dirs=[[0,1],[1,0],[1,1],[1,-1]];
-  for(const [dr,dc] of dirs){
-    let cnt=1;
-    for(let d=1;d<5;d++){const nr=r+dr*d,nc=c+dc*d;if(nr<0||nr>=N||nc<0||nc>=N||board[nr][nc]!==who)break;cnt++;}
-    for(let d=1;d<5;d++){const nr=r-dr*d,nc=c-dc*d;if(nr<0||nr>=N||nc<0||nc>=N||board[nr][nc]!==who)break;cnt++;}
-    if(cnt>=5)return true;
-  }
-  return false;
-}
-
-function place(r,c,who){
-  board[r][c]=who;history.push({r,c,who});draw();
-  if(checkWin(r,c,who)){
-    gameOver=true;
-    if(mode==='pvp')setStatus(who===1?'黑棋获胜！':'白棋获胜！');
-    else setStatus(who===1?'你赢了！🎉':'我赢了！');
-    return true;
-  }
-  if(history.length===N*N){setStatus('平局！');gameOver=true;return true;}
-  return false;
-}
-
-function score(r,c,who){
-  const dirs=[[0,1],[1,0],[1,1],[1,-1]];let best=0;
-  for(const [dr,dc] of dirs){
-    let cnt=1,open=0;
-    for(let d=1;d<5;d++){const nr=r+dr*d,nc=c+dc*d;if(nr<0||nr>=N||nc<0||nc>=N)break;if(board[nr][nc]===who)cnt++;else{if(!board[nr][nc])open++;break;}}
-    for(let d=1;d<5;d++){const nr=r-dr*d,nc=c-dc*d;if(nr<0||nr>=N||nc<0||nc>=N)break;if(board[nr][nc]===who)cnt++;else{if(!board[nr][nc])open++;break;}}
-    const s=cnt>=5?1e7:cnt===4?open?9000:800:cnt===3?open?500:50:cnt===2?30:1;
-    best=Math.max(best,s);
-  }
-  return best;
-}
-
-function aiMove(){
-  setStatus('思考中...');
-  setTimeout(()=>{
-    let best=-1,br=-1,bc=-1;
-    const cands=[];
-    for(let r=0;r<N;r++)for(let c=0;c<N;c++){
-      if(board[r][c])continue;
-      let near=false;
-      for(let dr=-2;dr<=2&&!near;dr++)for(let dc=-2;dc<=2&&!near;dc++){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<N&&nc>=0&&nc<N&&board[nr][nc])near=true;}
-      if(near)cands.push([r,c]);
-    }
-    if(!cands.length)cands.push([7,7]);
-    if(!history.length){place(7,7,2);playerTurn=true;setStatus('轮到你了 — 黑棋');return;}
-    for(const [r,c] of cands){
-      const s=Math.max(score(r,c,2),score(r,c,1)*0.95);
-      if(s>best){best=s;br=r;bc=c;}
-    }
-    const done=place(br,bc,2);
-    if(!done){playerTurn=true;setStatus('轮到你了 — 黑棋');}
-    setLog(`AI落子：第${br+1}行 第${bc+1}列`);
-  },300);
-}
-
-function undoMove(){
-  if(mode==='ai'){
-    if(history.length>=2){history.pop();history.pop();}
-    else if(history.length===1)history.pop();
-    else return;
-  } else {
-    if(!history.length)return;
-    history.pop();
-    playerTurn=history.length%2===0;
-  }
-  board=Array.from({length:N},()=>Array(N).fill(0));
-  history.forEach(h=>board[h.r][h.c]=h.who);
-  gameOver=false;
-  if(mode==='ai'){playerTurn=true;setStatus('轮到你了 — 黑棋');}
-  else setStatus(playerTurn?'黑棋走':'白棋走');
-  setLog('已悔棋');draw();
-}
-
-cv.addEventListener('click',e=>{
-  if(gameOver)return;
-  if(mode==='ai'&&!playerTurn)return;
-  const rect=cv.getBoundingClientRect();
-  const scaleX=W/rect.width,scaleY=W/rect.height;
-  const x=(e.clientX-rect.left)*scaleX,y=(e.clientY-rect.top)*scaleY;
-  const c=Math.round((x-PAD)/CELL),r=Math.round((y-PAD)/CELL);
-  if(r<0||r>=N||c<0||c>=N||board[r][c])return;
-  if(mode==='ai'){
-    playerTurn=false;
-    setLog(`你落子：第${r+1}行 第${c+1}列`);
-    const done=place(r,c,1);
-    if(!done)aiMove();
-  } else {
-    const who=playerTurn?1:2;
-    const done=place(r,c,who);
-    if(!done){playerTurn=!playerTurn;setStatus(playerTurn?'黑棋走':'白棋走');}
-  }
-});
-
-resetGame();
-</script>
 <script src="game-core.js"></script>
 <script>
-window.addEventListener('load', function() {
-  if (window.DongGame) DongGame.enhanceNav('gomoku');
-  document.addEventListener('click', function(e) {
-    if (e.target && (e.target.tagName === 'CANVAS' || e.target.classList.contains('cell') || e.target.classList.contains('piece'))) {
-      if (window.DongGame) DongGame.play('move');
+(function () {
+  const N = 15;
+  const LOGICAL = 540;
+  const PAD = 30;
+  const CELL = (LOGICAL - PAD * 2) / (N - 1);
+  const DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  const COLS_LABEL = 'ABCDEFGHJKLMNO';
+
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const statusEl = document.getElementById('status');
+  const stepEl = document.getElementById('stepCount');
+  const logEl = document.getElementById('log');
+  const blackDot = document.getElementById('s-black');
+  const whiteDot = document.getElementById('s-white');
+  const aiControls = document.getElementById('aiControls');
+
+  let board = [];
+  let history = [];
+  let winLine = null;
+  let gameOver = false;
+  let currentTurn = 1; // 1 black, 2 white
+  let mode = 'ai';
+  let difficulty = 'medium';
+  let playerSide = 1; // 1 black, 2 white
+  let aiTimer = null;
+  let hoverPos = null;
+
+  function clearAiTimer() {
+    if (aiTimer) {
+      clearTimeout(aiTimer);
+      aiTimer = null;
+    }
+  }
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = LOGICAL * dpr;
+    cv.height = LOGICAL * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function syncTurnIndicators() {
+    blackDot.classList.toggle('active', !gameOver && currentTurn === 1);
+    whiteDot.classList.toggle('active', !gameOver && currentTurn === 2);
+    stepEl.textContent = `第 ${history.length} 手`;
+  }
+
+  function updateStatusText() {
+    if (gameOver) return;
+    if (mode === 'pvp') {
+      statusEl.textContent = currentTurn === 1 ? '黑棋落子' : '白棋落子';
+    } else if (currentTurn === playerSide) {
+      statusEl.textContent = playerSide === 1 ? '轮到你 — 黑棋' : '轮到你 — 白棋';
+    } else {
+      const label = difficulty === 'hard' ? '大师 AI' : difficulty === 'easy' ? '入门 AI' : '进阶 AI';
+      statusEl.textContent = `${label} 思考中…`;
+    }
+    syncTurnIndicators();
+  }
+
+  function draw() {
+    const grad = ctx.createLinearGradient(0, 0, LOGICAL, LOGICAL);
+    grad.addColorStop(0, '#d5b46e');
+    grad.addColorStop(1, '#bd974f');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, LOGICAL, LOGICAL);
+
+    // Subtle border
+    ctx.strokeStyle = 'rgba(75, 50, 12, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(PAD - 8, PAD - 8, (N - 1) * CELL + 16, (N - 1) * CELL + 16);
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(65, 44, 10, 0.65)';
+    ctx.lineWidth = 0.9;
+    for (let i = 0; i < N; i++) {
+      const p = PAD + i * CELL;
+      ctx.beginPath();
+      ctx.moveTo(p, PAD);
+      ctx.lineTo(p, PAD + (N - 1) * CELL);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(PAD, p);
+      ctx.lineTo(PAD + (N - 1) * CELL, p);
+      ctx.stroke();
+    }
+
+    // Coordinates
+    ctx.fillStyle = 'rgba(65, 44, 10, 0.72)';
+    ctx.font = '10px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < N; i++) {
+      const p = PAD + i * CELL;
+      ctx.fillText(COLS_LABEL[i], p, 12);
+      ctx.fillText(String(N - i), 12, p);
+    }
+
+    // Star points
+    [[3, 3], [3, 11], [7, 7], [11, 3], [11, 11]].forEach(([r, c]) => {
+      ctx.fillStyle = '#4e3508';
+      ctx.beginPath();
+      ctx.arc(PAD + c * CELL, PAD + r * CELL, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Hover preview
+    if (hoverPos && !gameOver && (mode === 'pvp' || currentTurn === playerSide)) {
+      const { r, c } = hoverPos;
+      if (!board[r][c]) {
+        ctx.save();
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = currentTurn === 1 ? '#111' : '#fff';
+        ctx.beginPath();
+        ctx.arc(PAD + c * CELL, PAD + r * CELL, CELL * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Stones
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const who = board[r][c];
+        if (!who) continue;
+        const x = PAD + c * CELL;
+        const y = PAD + r * CELL;
+        const isBlack = who === 1;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.35)';
+        ctx.shadowBlur = 4;
+        ctx.shadowOffsetY = 1.5;
+        const g = ctx.createRadialGradient(x - 3.5, y - 3.5, 2, x, y, CELL * 0.44);
+        if (isBlack) {
+          g.addColorStop(0, '#5a5a5a');
+          g.addColorStop(1, '#090909');
+        } else {
+          g.addColorStop(0, '#ffffff');
+          g.addColorStop(1, '#cbc6bc');
+        }
+        ctx.beginPath();
+        ctx.arc(x, y, CELL * 0.43, 0, Math.PI * 2);
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = isBlack ? '#000' : '#958e80';
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+      }
+    }
+
+    // Last move marker
+    if (history.length) {
+      const last = history[history.length - 1];
+      const lx = PAD + last.c * CELL;
+      const ly = PAD + last.r * CELL;
+      ctx.strokeStyle = last.who === 1 ? '#ff6248' : '#c94e42';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 5.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Winning 5-in-a-row line
+    if (winLine && winLine.length >= 5) {
+      const first = winLine[0];
+      const last = winLine[winLine.length - 1];
+      ctx.save();
+      ctx.strokeStyle = '#ff4336';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = 'rgba(255, 67, 54, 0.75)';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.moveTo(PAD + first.c * CELL, PAD + first.r * CELL);
+      ctx.lineTo(PAD + last.c * CELL, PAD + last.r * CELL);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function findWinLine(r, c, who) {
+    for (const [dr, dc] of DIRS) {
+      const line = [{ r, c }];
+      for (let d = 1; d < 5; d++) {
+        const nr = r + dr * d, nc = c + dc * d;
+        if (nr < 0 || nr >= N || nc < 0 || nc >= N || board[nr][nc] !== who) break;
+        line.push({ r: nr, c: nc });
+      }
+      for (let d = 1; d < 5; d++) {
+        const nr = r - dr * d, nc = c - dc * d;
+        if (nr < 0 || nr >= N || nc < 0 || nc >= N || board[nr][nc] !== who) break;
+        line.unshift({ r: nr, c: nc });
+      }
+      if (line.length >= 5) return line;
+    }
+    return null;
+  }
+
+  // Evaluate placing `who` at empty cell (r, c)
+  function evalPoint(r, c, who) {
+    let total = 0;
+    let liveThree = 0;
+    let rushFour = 0;
+    let liveFour = 0;
+
+    for (const [dr, dc] of DIRS) {
+      let cnt = 1;
+      let openEnds = 0;
+      let blockedSpace = 0;
+
+      for (const sign of [1, -1]) {
+        let step = 1;
+        while (step <= 4) {
+          const nr = r + dr * sign * step;
+          const nc = c + dc * sign * step;
+          if (nr < 0 || nr >= N || nc < 0 || nc >= N) break;
+          if (board[nr][nc] === who) {
+            cnt++;
+            step++;
+          } else {
+            if (board[nr][nc] === 0) {
+              openEnds++;
+              // Check one extra gap jump for broken 4 / 3
+              const jr = nr + dr * sign;
+              const jc = nc + dc * sign;
+              if (jr >= 0 && jr < N && jc >= 0 && jc < N && board[jr][jc] === who) {
+                blockedSpace++;
+              }
+            }
+            break;
+          }
+        }
+      }
+
+      if (cnt >= 5) {
+        total += 1000000;
+      } else if (cnt === 4) {
+        if (openEnds === 2) {
+          liveFour++;
+          total += 110000;
+        } else if (openEnds === 1) {
+          rushFour++;
+          total += 14000;
+        }
+      } else if (cnt === 3) {
+        if (openEnds === 2) {
+          liveThree++;
+          total += 8500;
+        } else if (openEnds === 1) {
+          total += blockedSpace ? 3200 : 900;
+        }
+      } else if (cnt === 2) {
+        if (openEnds === 2) total += blockedSpace ? 2200 : 650;
+        else if (openEnds === 1) total += 90;
+      } else if (cnt === 1 && openEnds === 2) {
+        total += blockedSpace ? 180 : 18;
+      }
+    }
+
+    if (liveFour >= 1 || rushFour >= 2 || (rushFour >= 1 && liveThree >= 1)) {
+      total += 85000;
+    } else if (liveThree >= 2) {
+      total += 48000;
+    }
+
+    const centerBias = 14 - (Math.abs(r - 7) + Math.abs(c - 7));
+    return total + centerBias * 2;
+  }
+
+  function getCandidates(radius) {
+    const cands = [];
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (board[r][c] !== 0) continue;
+        let near = false;
+        for (let dr = -radius; dr <= radius && !near; dr++) {
+          for (let dc = -radius; dc <= radius && !near; dc++) {
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < N && nc >= 0 && nc < N && board[nr][nc] !== 0) near = true;
+          }
+        }
+        if (near) cands.push([r, c]);
+      }
+    }
+    return cands;
+  }
+
+  function scoreBoardFor(aiSide) {
+    const opp = aiSide === 1 ? 2 : 1;
+    let aiSum = 0;
+    let oppSum = 0;
+    const cands = getCandidates(1);
+    for (let i = 0; i < cands.length; i++) {
+      const [r, c] = cands[i];
+      const a = evalPoint(r, c, aiSide);
+      const o = evalPoint(r, c, opp);
+      if (a > aiSum) aiSum = a;
+      if (o > oppSum) oppSum = o;
+      aiSum += a * 0.08;
+      oppSum += o * 0.09;
+    }
+    return aiSum - oppSum * 1.08;
+  }
+
+  function chooseEasyMove(aiSide) {
+    const opp = aiSide === 1 ? 2 : 1;
+    const cands = getCandidates(2);
+    if (!cands.length) return [7, 7];
+
+    // Check immediate win or immediate 5-threat block
+    for (const [r, c] of cands) {
+      if (evalPoint(r, c, aiSide) >= 1000000) return [r, c];
+    }
+    for (const [r, c] of cands) {
+      if (evalPoint(r, c, opp) >= 1000000) return [r, c];
+    }
+
+    const ranked = cands.map(([r, c]) => ({
+      r,
+      c,
+      s: evalPoint(r, c, aiSide) * 0.7 + evalPoint(r, c, opp) * 0.5 + Math.random() * 600
+    })).sort((a, b) => b.s - a.s);
+
+    const pool = ranked.slice(0, Math.min(5, ranked.length));
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    return [pick.r, pick.c];
+  }
+
+  function chooseMediumMove(aiSide) {
+    const opp = aiSide === 1 ? 2 : 1;
+    const cands = getCandidates(2);
+    if (!cands.length) return [7, 7];
+
+    let bestScore = -Infinity;
+    let bestMove = cands[0];
+    for (const [r, c] of cands) {
+      const atk = evalPoint(r, c, aiSide);
+      const def = evalPoint(r, c, opp);
+      const s = atk >= 1000000 ? 1e9 : def >= 1000000 ? 5e8 : atk * 1.05 + def * 0.96 + Math.random() * 6;
+      if (s > bestScore) {
+        bestScore = s;
+        bestMove = [r, c];
+      }
+    }
+    return bestMove;
+  }
+
+  function chooseHardMove(aiSide) {
+    const opp = aiSide === 1 ? 2 : 1;
+    const cands = getCandidates(2);
+    if (!cands.length) return [7, 7];
+
+    // Instant tactical wins / mandatory blocks
+    let winMove = null;
+    let blockFive = null;
+    let myFour = null;
+    let oppFour = null;
+    const scored = [];
+
+    for (const [r, c] of cands) {
+      const atk = evalPoint(r, c, aiSide);
+      const def = evalPoint(r, c, opp);
+      if (atk >= 1000000 && !winMove) winMove = [r, c];
+      if (def >= 1000000 && !blockFive) blockFive = [r, c];
+      if (atk >= 100000 && !myFour) myFour = [r, c];
+      if (def >= 100000 && !oppFour) oppFour = [r, c];
+      scored.push({ r, c, h: atk * 1.08 + def * 1.02 });
+    }
+    if (winMove) return winMove;
+    if (blockFive) return blockFive;
+    if (myFour) return myFour;
+    if (oppFour) return oppFour;
+
+    scored.sort((a, b) => b.h - a.h);
+    const topCands = scored.slice(0, 10);
+
+    function alphabeta(depth, alpha, beta, maximizing, lastR, lastC, lastWho) {
+      if (lastR >= 0 && findWinLine(lastR, lastC, lastWho)) {
+        return lastWho === aiSide ? 10000000 + depth * 1000 : -10000000 - depth * 1000;
+      }
+      if (depth === 0) return scoreBoardFor(aiSide);
+
+      const turnWho = maximizing ? aiSide : opp;
+      const other = turnWho === 1 ? 2 : 1;
+      const localCands = getCandidates(2)
+        .map(([r, c]) => ({ r, c, h: evalPoint(r, c, turnWho) * 1.06 + evalPoint(r, c, other) }))
+        .sort((a, b) => b.h - a.h)
+        .slice(0, 8);
+
+      if (!localCands.length) return 0;
+
+      if (maximizing) {
+        let val = -Infinity;
+        for (const m of localCands) {
+          board[m.r][m.c] = aiSide;
+          val = Math.max(val, alphabeta(depth - 1, alpha, beta, false, m.r, m.c, aiSide));
+          board[m.r][m.c] = 0;
+          alpha = Math.max(alpha, val);
+          if (alpha >= beta) break;
+        }
+        return val;
+      } else {
+        let val = Infinity;
+        for (const m of localCands) {
+          board[m.r][m.c] = opp;
+          val = Math.min(val, alphabeta(depth - 1, alpha, beta, true, m.r, m.c, opp));
+          board[m.r][m.c] = 0;
+          beta = Math.min(beta, val);
+          if (alpha >= beta) break;
+        }
+        return val;
+      }
+    }
+
+    let bestVal = -Infinity;
+    let bestMove = [topCands[0].r, topCands[0].c];
+    for (const m of topCands) {
+      board[m.r][m.c] = aiSide;
+      const v = alphabeta(2, -Infinity, Infinity, false, m.r, m.c, aiSide) + m.h * 0.01;
+      board[m.r][m.c] = 0;
+      if (v > bestVal) {
+        bestVal = v;
+        bestMove = [m.r, m.c];
+      }
+    }
+    return bestMove;
+  }
+
+  function place(r, c, who) {
+    board[r][c] = who;
+    history.push({ r, c, who });
+    const line = findWinLine(r, c, who);
+    if (line) {
+      winLine = line;
+      gameOver = true;
+      draw();
+      syncTurnIndicators();
+      if (mode === 'pvp') {
+        statusEl.textContent = who === 1 ? '🎉 黑棋获胜！' : '🎉 白棋获胜！';
+        if (window.DongGame) DongGame.play('win');
+      } else if (who === playerSide) {
+        statusEl.textContent = '🎉 恭喜，你赢了！';
+        if (window.DongGame) { DongGame.play('win'); DongGame.recordWin('gomoku'); }
+      } else {
+        statusEl.textContent = 'AI 获胜，再战一局！';
+        if (window.DongGame) DongGame.play('lose');
+      }
+      return true;
+    }
+
+    if (history.length === N * N) {
+      gameOver = true;
+      draw();
+      syncTurnIndicators();
+      statusEl.textContent = '和棋！旗鼓相当';
+      if (window.DongGame) DongGame.play('click');
+      return true;
+    }
+
+    if (window.DongGame) DongGame.play('move');
+    draw();
+    return false;
+  }
+
+  function scheduleAiMove() {
+    clearAiTimer();
+    if (gameOver || mode !== 'ai') return;
+    const aiSide = playerSide === 1 ? 2 : 1;
+    if (currentTurn !== aiSide) return;
+    updateStatusText();
+
+    aiTimer = setTimeout(() => {
+      aiTimer = null;
+      if (gameOver || mode !== 'ai' || currentTurn !== aiSide) return;
+      let move;
+      if (history.length === 0) move = [7, 7];
+      else if (difficulty === 'easy') move = chooseEasyMove(aiSide);
+      else if (difficulty === 'hard') move = chooseHardMove(aiSide);
+      else move = chooseMediumMove(aiSide);
+
+      const [br, bc] = move;
+      const done = place(br, bc, aiSide);
+      logEl.textContent = `AI 落子：${COLS_LABEL[bc]}${N - br}`;
+      if (!done) {
+        currentTurn = playerSide;
+        updateStatusText();
+      }
+    }, difficulty === 'hard' ? 160 : 240);
+  }
+
+  function resetGame() {
+    clearAiTimer();
+    board = Array.from({ length: N }, () => Array(N).fill(0));
+    history = [];
+    winLine = null;
+    gameOver = false;
+    currentTurn = 1;
+    hoverPos = null;
+    logEl.textContent = '点击棋盘交叉点落子';
+    draw();
+    updateStatusText();
+    if (mode === 'ai' && playerSide === 2) {
+      scheduleAiMove();
+    }
+  }
+
+  function undoMove() {
+    clearAiTimer();
+    if (!history.length) return;
+    if (mode === 'ai') {
+      if (history.length === 1 && playerSide === 2) return;
+      if (currentTurn !== playerSide || gameOver) {
+        const last = history[history.length - 1];
+        if (last.who === playerSide) history.pop();
+        else if (history.length >= 2) { history.pop(); history.pop(); }
+      } else if (history.length >= 2) {
+        history.pop();
+        history.pop();
+      }
+      currentTurn = playerSide;
+    } else {
+      history.pop();
+      currentTurn = history.length % 2 === 0 ? 1 : 2;
+    }
+
+    board = Array.from({ length: N }, () => Array(N).fill(0));
+    history.forEach((h) => { board[h.r][h.c] = h.who; });
+    winLine = null;
+    gameOver = false;
+    draw();
+    updateStatusText();
+    logEl.textContent = '已悔棋';
+    if (window.DongGame) DongGame.play('click');
+  }
+
+  function getCoordsFromEvent(e) {
+    const rect = cv.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (LOGICAL / rect.width);
+    const y = (e.clientY - rect.top) * (LOGICAL / rect.height);
+    const c = Math.round((x - PAD) / CELL);
+    const r = Math.round((y - PAD) / CELL);
+    if (r < 0 || r >= N || c < 0 || c >= N) return null;
+    return { r, c };
+  }
+
+  cv.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const pos = getCoordsFromEvent(e);
+    if (!hoverPos && !pos) return;
+    if (hoverPos && pos && hoverPos.r === pos.r && hoverPos.c === pos.c) return;
+    hoverPos = pos;
+    draw();
+  });
+  cv.addEventListener('pointerleave', () => {
+    if (hoverPos) { hoverPos = null; draw(); }
+  });
+
+  cv.addEventListener('click', (e) => {
+    if (gameOver) return;
+    if (mode === 'ai' && currentTurn !== playerSide) return;
+    const pos = getCoordsFromEvent(e);
+    if (!pos || board[pos.r][pos.c]) return;
+
+    const who = mode === 'ai' ? playerSide : currentTurn;
+    const done = place(pos.r, pos.c, who);
+    logEl.textContent = `${who === 1 ? '黑棋' : '白棋'}落子：${COLS_LABEL[pos.c]}${N - pos.r}`;
+    if (!done) {
+      currentTurn = who === 1 ? 2 : 1;
+      updateStatusText();
+      if (mode === 'ai') scheduleAiMove();
     }
   });
-});
+
+  document.querySelectorAll('#modeGroup .pill-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      mode = btn.dataset.mode;
+      document.querySelectorAll('#modeGroup .pill-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      aiControls.hidden = mode !== 'ai';
+      if (window.DongGame) DongGame.play('click');
+      resetGame();
+    });
+  });
+
+  document.querySelectorAll('#diffGroup .pill-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      difficulty = btn.dataset.diff;
+      document.querySelectorAll('#diffGroup .pill-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (window.DongGame) DongGame.play('click');
+      resetGame();
+    });
+  });
+
+  document.querySelectorAll('#sideGroup .pill-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playerSide = parseInt(btn.dataset.side, 10);
+      document.querySelectorAll('#sideGroup .pill-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (window.DongGame) DongGame.play('click');
+      resetGame();
+    });
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if (window.DongGame) DongGame.play('click');
+    resetGame();
+  });
+  document.getElementById('undoBtn').addEventListener('click', undoMove);
+
+  window.addEventListener('resize', () => { resizeCanvas(); draw(); });
+  window.addEventListener('load', () => {
+    if (window.DongGame) DongGame.enhanceNav('gomoku');
+    resizeCanvas();
+    resetGame();
+  });
+})();
 </script>
 </body>
 </html>

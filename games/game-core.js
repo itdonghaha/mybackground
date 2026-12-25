@@ -42,6 +42,7 @@
     try {
       if (kind === 'click') tone(520, 0.05, 'triangle', 0.06);
       else if (kind === 'move') tone(340, 0.04, 'sine', 0.05);
+      else if (kind === 'capture') { tone(420, 0.055, 'triangle', 0.075); tone(640, 0.07, 'triangle', 0.065, 0.045); }
       else if (kind === 'merge') { tone(440, 0.07, 'triangle', 0.07); tone(660, 0.09, 'triangle', 0.07, 0.05); }
       else if (kind === 'clear') { tone(523, 0.08, 'square', 0.05); tone(659, 0.08, 'square', 0.05, 0.06); tone(784, 0.12, 'square', 0.05, 0.12); }
       else if (kind === 'flag') tone(680, 0.06, 'sine', 0.06);
@@ -93,9 +94,10 @@
       style.textContent =
         'nav{flex-wrap:wrap;gap:8px;}' +
         'nav .back,nav .sfx-btn{white-space:nowrap;}' +
-        '@media(max-width:480px){nav{padding:12px 14px!important;}nav .nav-title{font-size:1rem!important;}nav .back{font-size:12px!important;}nav .sfx-btn{padding:5px 8px!important;font-size:11.5px!important;}}';
+        '@media(max-width:520px){nav{padding:10px 12px;}nav .nav-title{font-size:1rem;}nav .back{font-size:12px;}nav .sfx-btn{padding:5px 9px;font-size:11.5px;}}';
       document.head.appendChild(style);
     }
+
     const inFrame = window.self !== window.top;
     const backLinks = nav.querySelectorAll('a.back');
     backLinks.forEach((a) => {
@@ -106,9 +108,10 @@
         a.textContent = '← 游戏大厅';
       }
     });
+
     if (!inFrame && !nav.querySelector('.blog-home-link')) {
       const leftWrap = document.createElement('div');
-      leftWrap.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;';
+      leftWrap.className = 'nav-left';
       const firstBack = nav.querySelector('a.back');
       if (firstBack) {
         firstBack.parentNode.insertBefore(leftWrap, firstBack);
@@ -120,12 +123,12 @@
       blogLink.textContent = '🏠 博客首页';
       leftWrap.appendChild(blogLink);
     }
+
     let soundBtn = nav.querySelector('.sfx-btn');
     if (!soundBtn) {
       soundBtn = document.createElement('button');
       soundBtn.className = 'sfx-btn';
       soundBtn.type = 'button';
-      soundBtn.style.cssText = 'background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.16);color:#f0ede8;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap;';
       const renderMute = () => { soundBtn.textContent = isMuted() ? '🔇 静音' : '🔊 音效'; };
       renderMute();
       soundBtn.addEventListener('click', () => {
@@ -134,12 +137,13 @@
         if (!isMuted()) play('click');
       });
       const lastChild = nav.lastElementChild;
-      if (lastChild && lastChild.tagName === 'DIV' && lastChild.textContent.trim() === '') {
+      if (lastChild && lastChild.tagName === 'DIV' && lastChild.textContent.trim() === '' && !lastChild.classList.contains('nav-left')) {
         lastChild.replaceWith(soundBtn);
       } else {
         nav.appendChild(soundBtn);
       }
     }
+
     if (gameId) recordPlay(gameId);
   }
 

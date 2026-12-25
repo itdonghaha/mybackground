@@ -2,272 +2,786 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>军旗 — donghaha.online</title>
-<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="game-shared.css">
 <style>
-:root{--bg:#0a0a0f;--surface:#13131a;--surface2:#1c1c26;--accent:#f0e040;--text:#f0ede8;--muted:#6b6880;--border:rgba(240,224,64,0.15);--red:#ff4444;--blue:#4488ff}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
-body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(240,224,64,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(240,224,64,0.03) 1px,transparent 1px);background-size:60px 60px}
-nav{width:100%;max-width:700px;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
-.back{text-decoration:none;color:var(--muted);font-size:13px;transition:color 0.2s}.back:hover{color:var(--accent)}
-.nav-title{font-family:'Dela Gothic One',sans-serif;font-size:1.1rem;color:var(--accent)}
-.wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 12px 40px}
-.mode-row{display:flex;gap:8px}
-.mode-btn{padding:6px 18px;font-size:12px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all 0.2s;font-family:'Noto Sans SC',sans-serif}
-.mode-btn.active{background:var(--accent);color:#000;border-color:var(--accent)}
-.info-bar{display:flex;align-items:center;gap:20px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 24px}
-.turn-box{font-size:14px;font-weight:500;min-width:160px;text-align:center}
-.red-text{color:var(--red)}.blue-text{color:var(--blue)}
-.board-wrap{background:#1a1208;border:2px solid var(--border);border-radius:12px;padding:8px}
-.board{display:grid;grid-template-columns:repeat(5,64px);gap:2px}
-.cell{width:64px;height:48px;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.15s;user-select:none;border:1px solid rgba(255,255,255,0.06)}
-.cell.empty{background:rgba(255,255,255,0.03)}.cell.empty:hover{background:rgba(255,255,255,0.08)}
-.cell.railway{background:rgba(100,80,20,0.3);border-color:rgba(180,140,50,0.2)}
-.cell.camp{background:rgba(40,100,40,0.25);border-color:rgba(60,160,60,0.2)}
-.cell.hq{background:rgba(80,20,20,0.35);border-color:rgba(200,50,50,0.25)}
-.piece{width:56px;height:42px;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:12px;font-weight:700;transition:all 0.15s;border:2px solid transparent}
-.piece.red-piece{background:linear-gradient(135deg,#3a0808,#600);color:#ffa0a0;border-color:#800}
-.piece.blue-piece{background:linear-gradient(135deg,#080838,#006);color:#a0c0ff;border-color:#008}
-.piece.selected{box-shadow:0 0 0 2px var(--accent);border-color:var(--accent);transform:scale(1.05)}
-.piece.hidden{font-size:0}.piece.hidden::after{content:'?';font-size:14px;font-weight:700}
-.piece.red-piece.hidden::after{color:#ffa0a0}.piece.blue-piece.hidden::after{color:#a0c0ff}
-.piece-rank{font-size:9px;opacity:0.7;margin-top:1px}
-.highlight{box-shadow:inset 0 0 0 2px rgba(240,224,64,0.6)!important}
-.movable{box-shadow:inset 0 0 0 2px rgba(100,220,100,0.5)!important}
-.river-row{grid-column:1/-1;height:24px;background:rgba(50,100,200,0.15);display:flex;align-items:center;justify-content:center;font-size:11px;color:rgba(100,150,255,0.6);letter-spacing:0.3em;border-radius:4px}
-.msg{font-size:13px;color:var(--muted);min-height:20px;text-align:center}
-.btn-row{display:flex;gap:10px}
-.btn{padding:8px 18px;font-size:13px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-family:'Noto Sans SC',sans-serif;transition:all 0.2s}
-.btn:hover{background:var(--surface);border-color:var(--accent)}
-.rank-legend{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:420px;width:100%}
-.rank-item{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 6px;text-align:center;font-size:10px}
-.rank-name{color:var(--text);font-weight:700}.rank-desc{color:var(--muted);margin-top:1px}
+.turn-box { font-size: 14px; font-weight: 700; text-align: center; }
+.red-text { color: #ff6b6b; }
+.blue-text { color: #6ea8ff; }
+.battle-log { font-size: 12.5px; color: var(--muted); text-align: center; }
+.board-wrap {
+  width: 100%;
+  max-width: 400px;
+  background: #1a1610;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.cell {
+  aspect-ratio: 1.32 / 1;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+  padding: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background 0.15s, border-color 0.15s;
+}
+.cell.empty { background: rgba(255, 255, 255, 0.03); }
+.cell.railway {
+  background: rgba(212, 168, 79, 0.16);
+  border-color: rgba(212, 168, 79, 0.38);
+  border-style: dashed;
+}
+.cell.camp {
+  background: rgba(93, 160, 140, 0.18);
+  border-color: rgba(93, 160, 140, 0.45);
+  border-radius: 50%;
+}
+.cell.hq {
+  background: rgba(201, 78, 66, 0.22);
+  border-color: rgba(201, 78, 66, 0.48);
+}
+.cell-mark {
+  position: absolute;
+  font-size: 10px;
+  color: rgba(239, 233, 220, 0.28);
+  pointer-events: none;
+}
+.cell.highlight { box-shadow: inset 0 0 0 2px var(--gold); }
+.cell.last-trace { box-shadow: inset 0 0 0 2px rgba(212, 168, 79, 0.42); }
+.cell.movable {
+  box-shadow: inset 0 0 0 2px rgba(93, 160, 140, 0.85);
+  background: rgba(93, 160, 140, 0.22);
+}
+.piece {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(11px, 2.9vw, 13px);
+  font-weight: 700;
+  border: 1.5px solid transparent;
+  line-height: 1.1;
+}
+.piece.red-piece {
+  background: linear-gradient(145deg, #4b1212, #7a1c1c);
+  color: #ffd3cf;
+  border-color: #b43c35;
+}
+.piece.blue-piece {
+  background: linear-gradient(145deg, #10204a, #1d3c7a);
+  color: #cfe0ff;
+  border-color: #3d6dc7;
+}
+.piece.selected {
+  box-shadow: 0 0 0 2px var(--gold);
+  transform: scale(1.04);
+}
+.piece.hidden { font-size: 0; }
+.piece.hidden::after { content: '暗'; font-size: 12px; opacity: 0.85; }
+.piece-rank { font-size: 8.5px; opacity: 0.78; margin-top: 1px; }
+.river-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  height: 22px;
+  align-items: center;
+  text-align: center;
+  font-size: 10.5px;
+}
+.river-pass {
+  background: rgba(212, 168, 79, 0.14);
+  color: var(--gold);
+  border-radius: 4px;
+  line-height: 22px;
+}
+.river-mount {
+  background: rgba(120, 120, 130, 0.18);
+  color: var(--muted);
+  border-radius: 4px;
+  line-height: 22px;
+}
+.rank-legend {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  width: 100%;
+  max-width: 440px;
+}
+.rank-item {
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  padding: 5px 4px;
+  text-align: center;
+  font-size: 10.5px;
+}
+.rank-name { font-weight: 700; color: var(--text); }
+.rank-desc { color: var(--muted); font-size: 9.5px; margin-top: 1px; }
+.ai-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ai-controls[hidden] { display: none; }
+@media (max-width: 480px) {
+  .board-wrap { padding: 5px; }
+  .board { gap: 3px; }
+  .rank-legend { grid-template-columns: repeat(3, 1fr); }
+}
 </style>
 </head>
 <body>
 <nav>
-  <a class="back" href="../index.html#games">← 返回首页</a>
-  <div class="nav-title">军旗</div>
-  <div style="width:60px"></div>
+  <a class="back" href="../index.html#games">← 游戏大厅</a>
+  <div class="nav-title">军旗 · 陆战棋</div>
+  <div></div>
 </nav>
-<div class="wrap">
-  <div class="mode-row">
-    <button class="mode-btn active" onclick="setMode('ai')" id="btn-ai">人机对战</button>
-    <button class="mode-btn" onclick="setMode('pvp')" id="btn-pvp">双人对战</button>
+
+<div class="game-wrap">
+  <div class="control-bar">
+    <div class="seg-group" id="modeGroup">
+      <button class="pill-btn active" data-mode="ai" type="button">人机对战</button>
+      <button class="pill-btn" data-mode="pvp" type="button">双人对战</button>
+    </div>
+    <div class="ai-controls" id="aiControls">
+      <div class="seg-group" id="diffGroup">
+        <span class="seg-label">难度</span>
+        <button class="pill-btn diff-easy" data-diff="easy" type="button">入门</button>
+        <button class="pill-btn diff-medium active" data-diff="medium" type="button">进阶</button>
+        <button class="pill-btn diff-hard" data-diff="hard" type="button">大师</button>
+      </div>
+    </div>
+    <div class="seg-group" id="visGroup">
+      <button class="pill-btn active" data-vis="blind" type="button">暗棋</button>
+      <button class="pill-btn" data-vis="open" type="button">明棋</button>
+    </div>
   </div>
-  <div class="info-bar">
+
+  <div class="status-card">
     <div class="turn-box red-text" id="turn-display">🔴 红方回合</div>
-    <div id="cap-display" style="font-size:12px;color:var(--muted)">点击棋子开始</div>
+    <div class="battle-log" id="cap-display">点击红方棋子查看可走路线</div>
   </div>
-  <div class="board-wrap"><div class="board" id="board"></div></div>
-  <div class="msg" id="msg"></div>
-  <div class="btn-row">
-    <button class="btn" onclick="initGame()">重新开始</button>
-    <button class="btn" onclick="toggleReveal()">显示/隐藏</button>
+
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="game-msg" id="msg">工兵可沿铁路拐弯，行营内棋子免受攻击</div>
+  <div class="control-bar">
+    <button class="btn btn-primary" id="resetBtn" type="button">重新布阵</button>
   </div>
   <div class="rank-legend" id="legend"></div>
 </div>
-<script>
-const PIECES_DEF=[
-  {name:'司令',rank:10,count:1},{name:'军长',rank:9,count:1},{name:'师长',rank:8,count:1},
-  {name:'旅长',rank:7,count:1},{name:'团长',rank:6,count:1},{name:'营长',rank:5,count:1},
-  {name:'连长',rank:4,count:1},{name:'排长',rank:3,count:1},{name:'工兵',rank:2,count:3},
-  {name:'炸弹',rank:11,count:2},{name:'地雷',rank:0,count:3},{name:'军旗',rank:-1,count:1},
-];
-const ROWS=13,COLS=5;
-const CAMPS=new Set(['1,1','1,3','2,0','2,2','2,4','3,1','3,3','10,1','10,3','9,0','9,2','9,4','11,1','11,3']);
-const RAILWAYS_ROW=new Set([2,3,4,8,9,10]);
-const RAILWAY_COL=new Set([0,4]);
-const HQ_RED=new Set(['12,1','12,3']);
-const HQ_BLUE=new Set(['0,1','0,3']);
-let boardState=[],selected=null,gameOver=false,turn=1,mode='ai',revealed=false;
 
-function cellType(r,c){
-  if(HQ_RED.has(r+','+c)||HQ_BLUE.has(r+','+c))return'hq';
-  if(CAMPS.has(r+','+c))return'camp';
-  if(RAILWAYS_ROW.has(r)||RAILWAY_COL.has(c))return'railway';
-  return'empty';
-}
-function createPieces(side){
-  const p=[];
-  for(const d of PIECES_DEF)for(let i=0;i<d.count;i++)p.push({name:d.name,rank:d.rank,side});
-  return p;
-}
-function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-
-function initGame(){
-  boardState=Array.from({length:ROWS},()=>Array(COLS).fill(null));
-  const rp=shuffle(createPieces(1)),bp=shuffle(createPieces(2));
-  const rpos=[],bpos=[];
-  for(let r=7;r<ROWS;r++)for(let c=0;c<COLS;c++)if(!HQ_RED.has(r+','+c))rpos.push([r,c]);
-  for(let r=0;r<6;r++)for(let c=0;c<COLS;c++)if(!HQ_BLUE.has(r+','+c))bpos.push([r,c]);
-  shuffle(rpos);shuffle(bpos);
-  const rf=rp.find(p=>p.name==='军旗'),ro=rp.filter(p=>p.name!=='军旗');
-  const bf=bp.find(p=>p.name==='军旗'),bo=bp.filter(p=>p.name!=='军旗');
-  const rhq=shuffle([[12,1],[12,3]]),bhq=shuffle([[0,1],[0,3]]);
-  boardState[rhq[0][0]][rhq[0][1]]=rf;
-  boardState[bhq[0][0]][bhq[0][1]]=bf;
-  let ri=0,bi=0;
-  for(const p of ro){while(HQ_RED.has(rpos[ri][0]+','+rpos[ri][1]))ri++;boardState[rpos[ri][0]][rpos[ri][1]]=p;ri++;}
-  for(const p of bo){while(HQ_BLUE.has(bpos[bi][0]+','+bpos[bi][1]))bi++;boardState[bpos[bi][0]][bpos[bi][1]]=p;bi++;}
-  selected=null;gameOver=false;turn=1;
-  document.getElementById('turn-display').innerHTML='🔴 红方回合';
-  document.getElementById('turn-display').className='turn-box red-text';
-  document.getElementById('msg').textContent='';
-  render();
-}
-
-function getMovable(r,c){
-  const p=boardState[r][c];
-  if(!p||p.name==='地雷'||p.name==='军旗')return[];
-  const moves=[];
-  const dirs=[[-1,0],[1,0],[0,-1],[0,1]];
-  for(const[dr,dc]of dirs){
-    const nr=r+dr,nc=c+dc;
-    if(nr<0||nr>=ROWS||nc<0||nc>=COLS)continue;
-    if(p.side===1&&HQ_RED.has(nr+','+nc))continue;
-    if(p.side===2&&HQ_BLUE.has(nr+','+nc))continue;
-    const t=boardState[nr][nc];
-    if(!t||t.side!==p.side)moves.push([nr,nc]);
-    if((RAILWAYS_ROW.has(r)&&dr===0)||(RAILWAY_COL.has(c)&&dc===0)){
-      let lr=nr,lc=nc;
-      while(true){
-        const nnr=lr+dr,nnc=lc+dc;
-        if(nnr<0||nnr>=ROWS||nnc<0||nnc>=COLS)break;
-        if(boardState[lr][lc])break;
-        const tt=boardState[nnr][nnc];
-        if(!tt||tt.side!==p.side)moves.push([nnr,nnc]);
-        lr=nnr;lc=nnc;
-      }
-    }
-  }
-  return moves;
-}
-
-function battle(a,d){
-  if(a.name==='炸弹'||d.name==='炸弹')return'both';
-  if(d.name==='地雷')return a.name==='工兵'?'atk':'def';
-  if(d.name==='军旗')return'atk';
-  if(a.rank>d.rank)return'atk';
-  if(a.rank<d.rank)return'def';
-  return'both';
-}
-
-function doMove(fr,fc,tr,tc){
-  const p=boardState[fr][fc],t=boardState[tr][tc];
-  if(t){
-    const res=battle(p,t);
-    if(res==='atk'){boardState[tr][tc]=p;boardState[fr][fc]=null;}
-    else if(res==='def'){boardState[fr][fc]=null;}
-    else{boardState[tr][tc]=null;boardState[fr][fc]=null;}
-    if(t.name==='军旗'){gameOver=true;const w=p.side===1?'红方':'蓝方';document.getElementById('msg').textContent='🎉 '+w+'夺得军旗，获胜！';}
-    document.getElementById('cap-display').textContent=p.name+' vs '+t.name+' → '+(res==='atk'?'攻方胜':res==='def'?'守方胜':'同归于尽');
-  }else{boardState[tr][tc]=p;boardState[fr][fc]=null;document.getElementById('cap-display').textContent='';}
-  turn=turn===1?2:1;
-  const ir=turn===1;
-  document.getElementById('turn-display').innerHTML=ir?'🔴 红方回合':'🔵 蓝方回合';
-  document.getElementById('turn-display').className='turn-box '+(ir?'red-text':'blue-text');
-  selected=null;render();
-  if(!gameOver&&mode==='ai'&&turn===2)setTimeout(aiTurn,500);
-}
-
-function aiTurn(){
-  let best=null,bs=-1;
-  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
-    const p=boardState[r][c];
-    if(!p||p.side!==2)continue;
-    for(const[nr,nc]of getMovable(r,c)){
-      let s=Math.random()*3;
-      const t=boardState[nr][nc];
-      if(t){
-        if(t.name==='军旗')s+=1000;
-        else{const res=battle(p,t);if(res==='atk')s+=t.rank*10+20;else if(res==='both')s+=5;}
-      }
-      s+=(ROWS-1-nr)*0.5;
-      if(s>bs){bs=s;best={fr:r,fc:c,tr:nr,tc:nc};}
-    }
-  }
-  if(best)doMove(best.fr,best.fc,best.tr,best.tc);
-}
-
-function toggleReveal(){revealed=!revealed;render();}
-
-function render(){
-  const el=document.getElementById('board');
-  el.innerHTML='';
-  for(let r=0;r<ROWS;r++){
-    if(r===6){
-      const rv=document.createElement('div');
-      rv.className='river-row';rv.textContent='— 楚  河  ·  汉  界 —';
-      el.appendChild(rv);continue;
-    }
-    for(let c=0;c<COLS;c++){
-      const cell=document.createElement('div');
-      cell.className='cell '+cellType(r,c);
-      if(selected&&selected[0]===r&&selected[1]===c)cell.classList.add('highlight');
-      if(selected){const mv=getMovable(selected[0],selected[1]);if(mv.some(([mr,mc])=>mr===r&&mc===c))cell.classList.add('movable');}
-      const piece=boardState[r][c];
-      if(piece){
-        const pe=document.createElement('div');
-        pe.className='piece '+(piece.side===1?'red-piece':'blue-piece');
-        const show=revealed||(mode==='ai'?piece.side===1:true);
-        if(!show)pe.classList.add('hidden');
-        else{
-          pe.textContent=piece.name;
-          const re=document.createElement('div');re.className='piece-rank';
-          if(piece.name!=='军旗'&&piece.name!=='地雷'&&piece.name!=='炸弹')re.textContent='★'.repeat(Math.min(piece.rank,5));
-          pe.appendChild(re);
-        }
-        if(selected&&selected[0]===r&&selected[1]===c)pe.classList.add('selected');
-        cell.appendChild(pe);
-      }
-      cell.addEventListener('click',()=>handleClick(r,c));
-      el.appendChild(cell);
-    }
-  }
-  const lg=document.getElementById('legend');lg.innerHTML='';
-  for(const d of PIECES_DEF){
-    const it=document.createElement('div');it.className='rank-item';
-    it.innerHTML='<div class="rank-name">'+d.name+'</div><div class="rank-desc">'+(d.rank===-1?'被夺则败':d.rank===0?'除工兵':d.rank===11?'同归于尽':'等级'+d.rank)+'</div>';
-    lg.appendChild(it);
-  }
-}
-
-function handleClick(r,c){
-  if(gameOver)return;
-  const piece=boardState[r][c];
-  if(selected){
-    const[sr,sc]=selected;
-    if(sr===r&&sc===c){selected=null;render();return;}
-    const mv=getMovable(sr,sc);
-    if(mv.some(([mr,mc])=>mr===r&&mc===c)){doMove(sr,sc,r,c);return;}
-  }
-  if(piece&&piece.side===turn){
-    if(mode==='ai'&&piece.side===2)return;
-    selected=[r,c];render();
-  }
-}
-
-function setMode(m){
-  mode=m;
-  document.getElementById('btn-ai').classList.toggle('active',m==='ai');
-  document.getElementById('btn-pvp').classList.toggle('active',m==='pvp');
-  initGame();
-}
-initGame();
-</script>
 <script src="game-core.js"></script>
 <script>
-window.addEventListener('load', function() {
-  if (window.DongGame) DongGame.enhanceNav('junqi');
-  document.addEventListener('click', function(e) {
-    if (e.target && (e.target.tagName === 'CANVAS' || e.target.classList.contains('cell') || e.target.classList.contains('piece'))) {
+(function () {
+  // Standard 12x5 Junqi board: rows 0..5 = Blue (AI/Top), rows 6..11 = Red (Player/Bottom)
+  const ROWS = 12;
+  const COLS = 5;
+  const PIECES_DEF = [
+    { name: '司令', rank: 10, count: 1 },
+    { name: '军长', rank: 9, count: 1 },
+    { name: '师长', rank: 8, count: 2 },
+    { name: '旅长', rank: 7, count: 2 },
+    { name: '团长', rank: 6, count: 2 },
+    { name: '营长', rank: 5, count: 2 },
+    { name: '连长', rank: 4, count: 3 },
+    { name: '排长', rank: 3, count: 3 },
+    { name: '工兵', rank: 2, count: 3 },
+    { name: '炸弹', rank: 11, count: 2 },
+    { name: '地雷', rank: 0, count: 3 },
+    { name: '军旗', rank: -1, count: 1 }
+  ];
+
+  const CAMPS = new Set([
+    '2,1', '2,3', '3,2', '4,1', '4,3',
+    '7,1', '7,3', '8,2', '9,1', '9,3'
+  ]);
+  const HQ_BLUE = new Set(['0,1', '0,3']);
+  const HQ_RED = new Set(['11,1', '11,3']);
+  const RAIL_ROWS = new Set([1, 5, 6, 10]);
+
+  let boardState = [];
+  let selected = null;
+  let lastMove = null;
+  let gameOver = false;
+  let turn = 1;
+  let mode = 'ai';
+  let difficulty = 'medium';
+  let openMode = false;
+  let aiTimer = null;
+
+  const boardEl = document.getElementById('board');
+  const turnEl = document.getElementById('turn-display');
+  const capEl = document.getElementById('cap-display');
+  const msgEl = document.getElementById('msg');
+  const aiControls = document.getElementById('aiControls');
+
+  function clearAiTimer() {
+    if (aiTimer) {
+      clearTimeout(aiTimer);
+      aiTimer = null;
+    }
+  }
+
+  function keyOf(r, c) { return `${r},${c}`; }
+  function isCamp(r, c) { return CAMPS.has(keyOf(r, c)); }
+  function isHq(r, c) { return HQ_BLUE.has(keyOf(r, c)) || HQ_RED.has(keyOf(r, c)); }
+  function isRailway(r, c) {
+    if (RAIL_ROWS.has(r)) return true;
+    return (c === 0 || c === 4) && r >= 1 && r <= 10;
+  }
+  function canCrossBorder(r1, c1, r2, c2) {
+    const crosses = (r1 === 5 && r2 === 6) || (r1 === 6 && r2 === 5);
+    if (!crosses) return true;
+    return c1 === c2 && (c1 === 0 || c1 === 2 || c1 === 4);
+  }
+  function isMountainBlocked(r1, c1, r2, c2) {
+    return !canCrossBorder(r1, c1, r2, c2);
+  }
+
+  function cellType(r, c) {
+    if (isHq(r, c)) return 'hq';
+    if (isCamp(r, c)) return 'camp';
+    if (isRailway(r, c)) return 'railway';
+    return 'empty';
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function createPieces(side) {
+    const list = [];
+    for (const d of PIECES_DEF) {
+      for (let i = 0; i < d.count; i++) {
+        list.push({ name: d.name, rank: d.rank, side, known: false });
+      }
+    }
+    return list;
+  }
+
+  function placeSide(side) {
+    const pieces = createPieces(side);
+    const flag = pieces.find((p) => p.name === '军旗');
+    const mines = pieces.filter((p) => p.name === '地雷');
+    const bombs = pieces.filter((p) => p.name === '炸弹');
+    const others = shuffle(pieces.filter((p) => p.name !== '军旗' && p.name !== '地雷' && p.name !== '炸弹'));
+
+    const hqs = shuffle(side === 1 ? [[11, 1], [11, 3]] : [[0, 1], [0, 3]]);
+    boardState[hqs[0][0]][hqs[0][1]] = flag;
+
+    const backRows = side === 1 ? [10, 11] : [0, 1];
+    const frontRow = side === 1 ? 6 : 5;
+    const allSlots = [];
+    const rStart = side === 1 ? 6 : 0;
+    const rEnd = side === 1 ? 11 : 5;
+
+    for (let r = rStart; r <= rEnd; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (isCamp(r, c) || boardState[r][c]) continue;
+        allSlots.push([r, c]);
+      }
+    }
+
+    // Place mines strictly in back 2 rows
+    const mineSlots = shuffle(allSlots.filter(([r]) => backRows.includes(r)));
+    mines.forEach((m) => {
+      const [mr, mc] = mineSlots.pop();
+      boardState[mr][mc] = m;
+    });
+
+    // Place bombs strictly NOT on front row
+    const nonFrontEmpty = shuffle(allSlots.filter(([r, c]) => !boardState[r][c] && r !== frontRow));
+    bombs.forEach((b) => {
+      const [br, bc] = nonFrontEmpty.pop();
+      boardState[br][bc] = b;
+    });
+
+    // Place remaining pieces in remaining empty non-camp slots
+    const restSlots = shuffle(allSlots.filter(([r, c]) => !boardState[r][c]));
+    others.forEach((p) => {
+      const [pr, pc] = restSlots.pop();
+      boardState[pr][pc] = p;
+    });
+  }
+
+  function getMovable(r, c) {
+    const p = boardState[r][c];
+    if (!p || p.name === '地雷' || p.name === '军旗' || isHq(r, c)) return [];
+
+    const moves = [];
+    const seen = new Set();
+    const pushMove = (nr, nc) => {
+      const k = keyOf(nr, nc);
+      if (seen.has(k)) return;
+      const target = boardState[nr][nc];
+      if (target && target.side === p.side) return;
+      if (target && isCamp(nr, nc)) return; // Camp protection!
+      seen.add(k);
+      moves.push([nr, nc]);
+    };
+
+    // 1. Orthogonal 1-step (respecting mountain barrier between row 5 & 6)
+    for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const nr = r + dr, nc = c + dc;
+      if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+      if (isMountainBlocked(r, c, nr, nc)) continue;
+      pushMove(nr, nc);
+    }
+
+    // 2. Diagonal 1-step when moving from or into a Camp (same half of board)
+    for (const [dr, dc] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+      const nr = r + dr, nc = c + dc;
+      if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+      if ((r <= 5 && nr >= 6) || (r >= 6 && nr <= 5)) continue;
+      if (isCamp(r, c) || isCamp(nr, nc)) {
+        pushMove(nr, nc);
+      }
+    }
+
+    // 3. Railway movement
+    if (isRailway(r, c)) {
+      if (p.name === '工兵') {
+        // BFS across connected railway squares
+        const visited = new Set([keyOf(r, c)]);
+        const queue = [[r, c]];
+        while (queue.length) {
+          const [cr, cc] = queue.shift();
+          for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+            const nr = cr + dr, nc = cc + dc;
+            if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+            if (!isRailway(nr, nc) || isMountainBlocked(cr, cc, nr, nc)) continue;
+            const k = keyOf(nr, nc);
+            if (visited.has(k)) continue;
+            visited.add(k);
+            const t = boardState[nr][nc];
+            if (!t) {
+              pushMove(nr, nc);
+              queue.push([nr, nc]);
+            } else if (t.side !== p.side && !isCamp(nr, nc)) {
+              pushMove(nr, nc);
+            }
+          }
+        }
+      } else {
+        // Straight-line slide along railway
+        for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+          let cr = r, cc = c;
+          while (true) {
+            const nr = cr + dr, nc = cc + dc;
+            if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) break;
+            if (!isRailway(nr, nc) || isMountainBlocked(cr, cc, nr, nc)) break;
+            const t = boardState[nr][nc];
+            if (!t) {
+              pushMove(nr, nc);
+              cr = nr;
+              cc = nc;
+            } else {
+              if (t.side !== p.side && !isCamp(nr, nc)) pushMove(nr, nc);
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    return moves;
+  }
+
+  function hasAnyMove(side) {
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const p = boardState[r][c];
+        if (p && p.side === side && getMovable(r, c).length > 0) return true;
+      }
+    }
+    return false;
+  }
+
+  function battle(a, d) {
+    if (a.name === '炸弹' || d.name === '炸弹') return 'both';
+    if (d.name === '地雷') return a.name === '工兵' ? 'atk' : 'def';
+    if (d.name === '军旗') return 'atk';
+    if (a.rank > d.rank) return 'atk';
+    if (a.rank < d.rank) return 'def';
+    return 'both';
+  }
+
+  function finishGame(winnerSide, reasonText) {
+    clearAiTimer();
+    gameOver = true;
+    selected = null;
+    const winnerName = winnerSide === 1 ? '红方' : '蓝方';
+    turnEl.textContent = `🎉 ${winnerName}胜利！`;
+    turnEl.className = `turn-box ${winnerSide === 1 ? 'red-text' : 'blue-text'}`;
+    msgEl.textContent = reasonText;
+    render();
+    if (window.DongGame) {
+      if (mode === 'ai') {
+        if (winnerSide === 1) { DongGame.play('win'); DongGame.recordWin('junqi'); }
+        else DongGame.play('lose');
+      } else {
+        DongGame.play('win');
+      }
+    }
+  }
+
+  function doMove(fr, fc, tr, tc) {
+    const p = boardState[fr][fc];
+    const t = boardState[tr][tc];
+    lastMove = { fr, fc, tr, tc };
+
+    if (t) {
+      p.known = true;
+      t.known = true;
+      const res = battle(p, t);
+      if (res === 'atk') {
+        boardState[tr][tc] = p;
+        boardState[fr][fc] = null;
+      } else if (res === 'def') {
+        boardState[fr][fc] = null;
+      } else {
+        boardState[tr][tc] = null;
+        boardState[fr][fc] = null;
+      }
+      const resLabel = res === 'atk' ? '攻方胜' : res === 'def' ? '守方胜' : '同归于尽';
+      capEl.textContent = `${p.name} ⚔ ${t.name} → ${resLabel}`;
+      if (t.name === '军旗') {
+        finishGame(p.side, `🎉 ${p.side === 1 ? '红方' : '蓝方'}夺得敌军军旗，赢得胜利！`);
+        return;
+      }
+      if (window.DongGame) DongGame.play('capture');
+    } else {
+      boardState[tr][tc] = p;
+      boardState[fr][fc] = null;
+      capEl.textContent = `${p.side === 1 ? '红方' : '蓝方'}调动棋子`;
       if (window.DongGame) DongGame.play('move');
     }
+
+    const nextTurn = turn === 1 ? 2 : 1;
+    if (!hasAnyMove(nextTurn)) {
+      finishGame(turn, `${nextTurn === 1 ? '红方' : '蓝方'}已无子可动，${turn === 1 ? '红方' : '蓝方'}获胜！`);
+      return;
+    }
+
+    turn = nextTurn;
+    selected = null;
+    turnEl.textContent = turn === 1 ? '🔴 红方回合' : '🔵 蓝方回合';
+    turnEl.className = `turn-box ${turn === 1 ? 'red-text' : 'blue-text'}`;
+    render();
+
+    if (mode === 'ai' && turn === 2) {
+      scheduleAiMove();
+    }
+  }
+
+  function findRedHq() {
+    for (const k of HQ_RED) {
+      const [r, c] = k.split(',').map(Number);
+      const p = boardState[r][c];
+      if (p && p.side === 1 && p.name === '军旗') return [r, c];
+    }
+    return [11, 2];
+  }
+
+  function scoreAiCandidate(fr, fc, tr, tc, level) {
+    const p = boardState[fr][fc];
+    const t = boardState[tr][tc];
+    let s = Math.random() * (level === 'easy' ? 16 : 3);
+
+    if (t) {
+      if (t.name === '军旗') return 10000;
+      const known = t.known || openMode;
+      if (known) {
+        const res = battle(p, t);
+        if (res === 'atk') s += (t.rank > 0 ? t.rank * 8 : 25) + 45;
+        else if (res === 'both') s += (t.rank >= p.rank ? 20 : -35);
+        else s -= 90;
+      } else {
+        // Unknown enemy piece heuristic
+        if (t.name === '地雷' && p.rank >= 7) s -= 40;
+        if (p.name === '工兵' && tr >= 10) s += 32; // probe back row mines
+        else if (p.rank <= 5) s += 16;
+        else if (p.rank >= 8) s -= 12; // avoid risking high officers blindly
+      }
+    }
+
+    if (isCamp(tr, tc)) s += level === 'hard' ? 18 : 10;
+    if (isCamp(fr, fc) && !t) s -= 6;
+    if (tr > fr) s += (tr - fr) * 2.2;
+
+    if (level === 'hard') {
+      const [hqR, hqC] = findRedHq();
+      const distBefore = Math.abs(fr - hqR) + Math.abs(fc - hqC);
+      const distAfter = Math.abs(tr - hqR) + Math.abs(tc - hqC);
+      s += (distBefore - distAfter) * 3.2;
+
+      // 2-ply exposure check: if landing outside a camp, check enemy counter-attacks
+      if (!isCamp(tr, tc) && p.rank >= 6) {
+        const savedFrom = boardState[fr][fc];
+        const savedTo = boardState[tr][tc];
+        boardState[tr][tc] = p;
+        boardState[fr][fc] = null;
+
+        let maxRisk = 0;
+        for (let er = 0; er < ROWS; er++) {
+          for (let ec = 0; ec < COLS; ec++) {
+            const ep = boardState[er][ec];
+            if (!ep || ep.side !== 1) continue;
+            if (!ep.known && !openMode) continue;
+            const emoves = getMovable(er, ec);
+            if (emoves.some(([mr, mc]) => mr === tr && mc === tc)) {
+              if (battle(ep, p) !== 'def') {
+                maxRisk = Math.max(maxRisk, p.rank * 6);
+              }
+            }
+          }
+        }
+        boardState[fr][fc] = savedFrom;
+        boardState[tr][tc] = savedTo;
+        s -= maxRisk;
+      }
+    }
+
+    return s;
+  }
+
+  function scheduleAiMove() {
+    clearAiTimer();
+    if (gameOver || mode !== 'ai' || turn !== 2) return;
+    aiTimer = setTimeout(() => {
+      aiTimer = null;
+      if (gameOver || mode !== 'ai' || turn !== 2) return;
+
+      const allMoves = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const p = boardState[r][c];
+          if (!p || p.side !== 2) continue;
+          for (const [nr, nc] of getMovable(r, c)) {
+            allMoves.push({
+              fr: r,
+              fc: c,
+              tr: nr,
+              tc: nc,
+              s: scoreAiCandidate(r, c, nr, nc, difficulty)
+            });
+          }
+        }
+      }
+
+      if (!allMoves.length) {
+        finishGame(1, '蓝方已无子可动，红方获胜！');
+        return;
+      }
+
+      allMoves.sort((a, b) => b.s - a.s);
+      let pick = allMoves[0];
+      if (difficulty === 'easy') {
+        const pool = allMoves.slice(0, Math.min(5, allMoves.length));
+        pick = pool[Math.floor(Math.random() * pool.length)];
+      }
+      doMove(pick.fr, pick.fc, pick.tr, pick.tc);
+    }, 360);
+  }
+
+  function render() {
+    boardEl.innerHTML = '';
+    const validTargets = selected ? getMovable(selected[0], selected[1]) : [];
+
+    for (let r = 0; r < ROWS; r++) {
+      if (r === 6) {
+        const rv = document.createElement('div');
+        rv.className = 'river-row';
+        for (let c = 0; c < COLS; c++) {
+          const seg = document.createElement('div');
+          if (c === 1 || c === 3) {
+            seg.className = 'river-mount';
+            seg.textContent = '山 界';
+          } else {
+            seg.className = 'river-pass';
+            seg.textContent = c === 2 ? '前线通道' : '铁 道';
+          }
+          rv.appendChild(seg);
+        }
+        boardEl.appendChild(rv);
+      }
+
+      for (let c = 0; c < COLS; c++) {
+        const cell = document.createElement('div');
+        const type = cellType(r, c);
+        cell.className = `cell ${type}`;
+
+        if (type === 'camp') {
+          const mk = document.createElement('span');
+          mk.className = 'cell-mark';
+          mk.textContent = '营';
+          cell.appendChild(mk);
+        } else if (type === 'hq') {
+          const mk = document.createElement('span');
+          mk.className = 'cell-mark';
+          mk.textContent = '本';
+          cell.appendChild(mk);
+        }
+
+        if (selected && selected[0] === r && selected[1] === c) cell.classList.add('highlight');
+        if (lastMove && ((lastMove.fr === r && lastMove.fc === c) || (lastMove.tr === r && lastMove.tc === c))) {
+          cell.classList.add('last-trace');
+        }
+        if (validTargets.some(([mr, mc]) => mr === r && mc === c)) {
+          cell.classList.add('movable');
+        }
+
+        const piece = boardState[r][c];
+        if (piece) {
+          const pe = document.createElement('div');
+          pe.className = `piece ${piece.side === 1 ? 'red-piece' : 'blue-piece'}`;
+          const visible = openMode || gameOver || piece.known || (mode === 'ai' && piece.side === 1);
+          if (!visible) {
+            pe.classList.add('hidden');
+          } else {
+            pe.textContent = piece.name;
+            if (piece.rank > 0 && piece.rank <= 10) {
+              const re = document.createElement('div');
+              re.className = 'piece-rank';
+              re.textContent = piece.rank === 10 ? '最高' : `${piece.rank}级`;
+              pe.appendChild(re);
+            }
+          }
+          if (selected && selected[0] === r && selected[1] === c) pe.classList.add('selected');
+          cell.appendChild(pe);
+        }
+
+        cell.addEventListener('click', () => handleClick(r, c));
+        boardEl.appendChild(cell);
+      }
+    }
+  }
+
+  function renderLegend() {
+    const lg = document.getElementById('legend');
+    lg.innerHTML = '';
+    for (const d of PIECES_DEF) {
+      const it = document.createElement('div');
+      it.className = 'rank-item';
+      const desc = d.rank === -1 ? '被夺则败' : d.rank === 0 ? '工兵可排' : d.rank === 11 ? '同归于尽' : `等级 ${d.rank} (×${d.count})`;
+      it.innerHTML = `<div class="rank-name">${d.name}</div><div class="rank-desc">${desc}</div>`;
+      lg.appendChild(it);
+    }
+  }
+
+  function handleClick(r, c) {
+    if (gameOver) return;
+    if (mode === 'ai' && turn === 2) return;
+
+    const piece = boardState[r][c];
+    if (selected) {
+      const [sr, sc] = selected;
+      if (sr === r && sc === c) {
+        selected = null;
+        render();
+        return;
+      }
+      const mv = getMovable(sr, sc);
+      if (mv.some(([mr, mc]) => mr === r && mc === c)) {
+        doMove(sr, sc, r, c);
+        return;
+      }
+    }
+
+    if (piece && piece.side === turn) {
+      if (isHq(r, c) || piece.name === '地雷' || piece.name === '军旗') {
+        msgEl.textContent = `${piece.name}（或大本营内棋子）不可移动`;
+        return;
+      }
+      selected = [r, c];
+      if (window.DongGame) DongGame.play('click');
+      render();
+    }
+  }
+
+  function initGame() {
+    clearAiTimer();
+    boardState = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    placeSide(1);
+    placeSide(2);
+    selected = null;
+    lastMove = null;
+    gameOver = false;
+    turn = 1;
+    turnEl.textContent = '🔴 红方回合';
+    turnEl.className = 'turn-box red-text';
+    capEl.textContent = '点击红方棋子查看可走路线';
+    msgEl.textContent = '标准 12×5 棋盘：行营免受攻击，工兵可沿铁路拐弯';
+    render();
+  }
+
+  document.querySelectorAll('#modeGroup .pill-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      mode = btn.dataset.mode;
+      document.querySelectorAll('#modeGroup .pill-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      aiControls.hidden = mode !== 'ai';
+      if (mode === 'pvp' && !openMode) {
+        openMode = true;
+        document.querySelectorAll('#visGroup .pill-btn').forEach((b) => b.classList.toggle('active', b.dataset.vis === 'open'));
+      }
+      if (window.DongGame) DongGame.play('click');
+      initGame();
+    });
   });
-});
+
+  document.querySelectorAll('#diffGroup .pill-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      difficulty = btn.dataset.diff;
+      document.querySelectorAll('#diffGroup .pill-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (window.DongGame) DongGame.play('click');
+      initGame();
+    });
+  });
+
+  document.querySelectorAll('#visGroup .pill-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      openMode = btn.dataset.vis === 'open';
+      document.querySelectorAll('#visGroup .pill-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (window.DongGame) DongGame.play('click');
+      render();
+    });
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if (window.DongGame) DongGame.play('click');
+    initGame();
+  });
+
+  window.addEventListener('load', () => {
+    if (window.DongGame) DongGame.enhanceNav('junqi');
+    renderLegend();
+    initGame();
+  });
+})();
 </script>
 </body>
 </html>

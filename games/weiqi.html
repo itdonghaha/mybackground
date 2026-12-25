@@ -2,273 +2,756 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>围棋 — donghaha.online</title>
-<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+SC:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="game-shared.css">
 <style>
-:root{--bg:#0a0a0f;--surface:#13131a;--surface2:#1c1c26;--accent:#f0e040;--accent2:#ff6b35;--text:#f0ede8;--muted:#6b6880;--border:rgba(240,224,64,0.15)}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
-body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(240,224,64,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(240,224,64,0.03) 1px,transparent 1px);background-size:60px 60px}
-nav{width:100%;max-width:960px;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
-.back{text-decoration:none;color:var(--muted);font-size:13px;transition:color 0.2s}
-.back:hover{color:var(--accent)}
-.nav-title{font-family:'Dela Gothic One',sans-serif;font-size:1.1rem;color:var(--accent)}
-.wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 16px 40px}
-.mode-row{display:flex;gap:8px}
-.mode-btn{padding:6px 18px;font-size:12px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all 0.2s;font-family:'Noto Sans SC',sans-serif}
-.mode-btn.active{background:var(--accent);color:#000;border-color:var(--accent)}
-.info-bar{display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 20px}
-.stone-ico{width:18px;height:18px;border-radius:50%;display:inline-block;vertical-align:middle;margin-right:4px}
-.stone-ico.b{background:radial-gradient(circle at 35% 35%,#555,#000);border:1px solid rgba(255,255,255,0.15)}
-.stone-ico.w{background:radial-gradient(circle at 35% 35%,#fff,#bbb);border:1px solid rgba(0,0,0,0.2)}
-.score-box{text-align:center}
-.score-label{font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted)}
-.score-val{font-family:'Dela Gothic One',sans-serif;font-size:1.1rem;color:var(--accent)}
-.status-text{font-size:13px;min-width:160px;text-align:center}
-.btn-row{display:flex;gap:10px}
-.btn{padding:8px 18px;font-size:13px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-family:'Noto Sans SC',sans-serif;transition:all 0.2s}
-.btn:hover{background:var(--surface);border-color:var(--accent)}
-canvas{display:block;border-radius:12px;border:1px solid var(--border);cursor:crosshair}
-.msg{font-size:13px;color:var(--muted);min-height:20px;text-align:center}
-.hint{font-size:11px;color:var(--muted);text-align:center;line-height:1.8}
+.board-shell {
+  width: min(100%, 560px);
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+}
+canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.stone-ico {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+.stone-ico.b { background: radial-gradient(circle at 35% 35%, #555, #000); border: 1px solid rgba(255, 255, 255, 0.25); }
+.stone-ico.w { background: radial-gradient(circle at 35% 35%, #fff, #bbb); border: 1px solid rgba(0, 0, 0, 0.25); }
+.status-text { font-size: 13.5px; font-weight: 600; min-width: 140px; text-align: center; }
+.ai-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ai-controls[hidden] { display: none; }
 </style>
 </head>
 <body>
 <nav>
-  <a class="back" href="../index.html#games">← 返回首页</a>
-  <div class="nav-title">围棋</div>
-  <div style="width:60px"></div>
+  <a class="back" href="../index.html#games">← 游戏大厅</a>
+  <div class="nav-title">围棋 · 手谈</div>
+  <div></div>
 </nav>
-<div class="wrap">
-  <div class="mode-row">
-    <button class="mode-btn active" onclick="setMode('ai')" id="btn-ai">人机对战</button>
-    <button class="mode-btn" onclick="setMode('pvp')" id="btn-pvp">双人对战</button>
+
+<div class="game-wrap">
+  <div class="control-bar">
+    <div class="seg-group" id="modeGroup">
+      <button class="pill-btn active" data-mode="ai" type="button">人机对战</button>
+      <button class="pill-btn" data-mode="pvp" type="button">双人对战</button>
+    </div>
+    <div class="ai-controls" id="aiControls">
+      <div class="seg-group" id="diffGroup">
+        <span class="seg-label">难度</span>
+        <button class="pill-btn diff-easy" data-diff="easy" type="button">入门</button>
+        <button class="pill-btn diff-medium active" data-diff="medium" type="button">进阶</button>
+        <button class="pill-btn diff-hard" data-diff="hard" type="button">大师</button>
+      </div>
+    </div>
+    <div class="seg-group" id="sizeGroup">
+      <span class="seg-label">棋盘</span>
+      <button class="pill-btn" data-size="9" type="button">9路</button>
+      <button class="pill-btn" data-size="13" type="button">13路</button>
+      <button class="pill-btn" data-size="19" type="button">19路</button>
+    </div>
   </div>
-  <div class="info-bar">
-    <div class="score-box"><div class="score-label"><span class="stone-ico b"></span>黑方</div><div class="score-val" id="black-cap">0</div></div>
-    <div class="score-box"><div class="score-label">提子</div><div style="font-size:10px;color:var(--muted)">黑/白</div></div>
+
+  <div class="status-card">
+    <div class="stat-chip">
+      <div class="stat-label"><span class="stone-ico b"></span>黑提子</div>
+      <div class="stat-val" id="black-cap">0</div>
+    </div>
     <div class="status-text" id="status">你先行 — 黑棋</div>
-    <div class="score-box"><div class="score-label"><span class="stone-ico w"></span>白方</div><div class="score-val" id="white-cap">0</div></div>
+    <div class="stat-chip">
+      <div class="stat-label"><span class="stone-ico w"></span>白提子</div>
+      <div class="stat-val" id="white-cap">0</div>
+    </div>
   </div>
-  <canvas id="cv"></canvas>
-  <div class="btn-row">
-    <button class="btn" onclick="resetGame()">重新开始</button>
-    <button class="btn" onclick="undoMove()">悔棋</button>
-    <button class="btn" onclick="passMove()">弃权</button>
+
+  <div class="board-shell">
+    <canvas id="cv"></canvas>
   </div>
-  <div class="msg" id="msg">点击交叉点落子</div>
-  <div class="hint" id="hint">围棋规则：围住对方棋子可提走，围住更多空间得胜<br>贴目：白方+6.5目</div>
+
+  <div class="control-bar">
+    <button class="btn btn-primary" id="resetBtn" type="button">重新开始</button>
+    <button class="btn" id="undoBtn" type="button">↩ 悔棋</button>
+    <button class="btn" id="passBtn" type="button">虚着 (弃一手)</button>
+    <button class="btn" id="scoreBtn" type="button">点目结算</button>
+  </div>
+
+  <div class="game-msg" id="msg">点击交叉点落子（支持打劫禁着与自杀保护）</div>
+  <div class="game-hint" id="hint">中国数子法结算（子空皆地）：9路白贴3.5目 · 13路贴5.5目 · 19路贴6.5目</div>
 </div>
-<script>
-const N=19, CELL=32, PAD=28, W=PAD*2+(N-1)*CELL;
-const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
-cv.width=W; cv.height=W;
 
-let board, history, captures, passes, gameOver, playerTurn, mode='ai';
-const STAR_POINTS=[[3,3],[3,9],[3,15],[9,3],[9,9],[9,15],[15,3],[15,9],[15,15]];
-
-function setMode(m){
-  mode=m;
-  document.getElementById('btn-ai').classList.toggle('active',m==='ai');
-  document.getElementById('btn-pvp').classList.toggle('active',m==='pvp');
-  resetGame();
-}
-
-function resetGame(){
-  board=Array.from({length:N},()=>Array(N).fill(0));
-  history=[];captures={1:0,2:0};passes=0;gameOver=false;playerTurn=true;
-  document.getElementById('black-cap').textContent=0;
-  document.getElementById('white-cap').textContent=0;
-  document.getElementById('msg').textContent='点击交叉点落子';
-  const t=mode==='pvp'?'双人对战 — 黑方先行':'你先行 — 黑棋';
-  document.getElementById('status').textContent=t;
-  draw();
-}
-
-function getGroup(r,c,col,visited=new Set()){
-  const key=r+','+c;
-  if(visited.has(key))return{stones:[],liberties:new Set()};
-  visited.add(key);
-  let stones=[{r,c}],liberties=new Set();
-  const dirs=[[-1,0],[1,0],[0,-1],[0,1]];
-  for(const[dr,dc]of dirs){
-    const nr=r+dr,nc=c+dc;
-    if(nr<0||nr>=N||nc<0||nc>=N)continue;
-    const nk=nr+','+nc;
-    if(board[nr][nc]===0)liberties.add(nk);
-    else if(board[nr][nc]===col&&!visited.has(nk)){
-      const sub=getGroup(nr,nc,col,visited);
-      stones=stones.concat(sub.stones);
-      sub.liberties.forEach(l=>liberties.add(l));
-    }
-  }
-  return{stones,liberties};
-}
-
-function removeGroup(stones){
-  for(const{r,c}of stones)board[r][c]=0;
-}
-
-function tryPlace(r,c,col){
-  if(board[r][c]!==0)return false;
-  board[r][c]=col;
-  const opp=col===1?2:1;
-  let captured=0;
-  const dirs=[[-1,0],[1,0],[0,-1],[0,1]];
-  for(const[dr,dc]of dirs){
-    const nr=r+dr,nc=c+dc;
-    if(nr<0||nr>=N||nc<0||nc>=N||board[nr][nc]!==opp)continue;
-    const g=getGroup(nr,nc,opp);
-    if(g.liberties.size===0){captured+=g.stones.length;removeGroup(g.stones);}
-  }
-  const self=getGroup(r,c,col);
-  if(self.liberties.size===0&&captured===0){board[r][c]=0;return false;}
-  captures[col]+=captured;
-  document.getElementById('black-cap').textContent=captures[1];
-  document.getElementById('white-cap').textContent=captures[2];
-  return true;
-}
-
-function aiMove(){
-  document.getElementById('status').textContent='AI思考中...';
-  setTimeout(()=>{
-    let best=null,bestScore=-1;
-    const cands=[];
-    for(let r=0;r<N;r++)for(let c=0;c<N;c++){
-      if(board[r][c]!==0)continue;
-      let near=false;
-      for(let dr=-2;dr<=2&&!near;dr++)for(let dc=-2;dc<=2&&!near;dc++){
-        const nr=r+dr,nc=c+dc;
-        if(nr>=0&&nr<N&&nc>=0&&nc<N&&board[nr][nc])near=true;
-      }
-      if(near||history.length<4)cands.push([r,c]);
-    }
-    if(!cands.length){passMove(true);return;}
-    for(const[r,c]of cands){
-      let score=Math.random()*5;
-      board[r][c]=2;
-      const dirs=[[-1,0],[1,0],[0,-1],[0,1]];
-      for(const[dr,dc]of dirs){
-        const nr=r+dr,nc=c+dc;
-        if(nr<0||nr>=N||nc<0||nc>=N||board[nr][nc]!==1)continue;
-        const g=getGroup(nr,nc,1);
-        if(g.liberties.size===1)score+=g.stones.length*20;
-        if(g.liberties.size===0)score+=g.stones.length*50;
-      }
-      score+=(9-Math.abs(r-9))*0.3+(9-Math.abs(c-9))*0.3;
-      board[r][c]=0;
-      if(score>bestScore){bestScore=score;best=[r,c];}
-    }
-    if(best){
-      const[r,c]=best;
-      if(tryPlace(r,c,2)){
-        history.push({r,c,col:2,boardSnap:JSON.stringify(board),caps:{...captures}});
-        passes=0;
-      }
-    }
-    draw();
-    playerTurn=true;
-    document.getElementById('status').textContent='轮到你 — 黑棋';
-  },400);
-}
-
-function passMove(isAI=false){
-  passes++;
-  history.push({pass:true,col:isAI?2:playerTurn?1:2});
-  if(passes>=2){endGame();return;}
-  if(mode==='ai'&&!isAI){playerTurn=false;document.getElementById('status').textContent='AI思考中...';aiMove();}
-  else if(mode==='pvp'){playerTurn=!playerTurn;document.getElementById('status').textContent=playerTurn?'黑方落子':'白方落子';}
-}
-
-function undoMove(){
-  if(mode==='ai'){
-    if(history.length>=2){
-      const h2=history[history.length-2];
-      if(!h2.pass){board=JSON.parse(h2.boardSnap);captures={...h2.caps};}
-      history.splice(history.length-2,2);
-    }else if(history.length===1){history.pop();}
-    else return;
-    playerTurn=true;
-    document.getElementById('status').textContent='轮到你 — 黑棋';
-  }else{
-    if(!history.length)return;
-    const h=history.pop();
-    if(!h.pass&&h.boardSnap){const prev=history[history.length-1];board=JSON.parse(h.boardSnap);if(prev&&prev.caps)captures={...prev.caps};}
-    playerTurn=h.col===1;
-    document.getElementById('status').textContent=playerTurn?'黑方落子':'白方落子';
-  }
-  document.getElementById('black-cap').textContent=captures[1];
-  document.getElementById('white-cap').textContent=captures[2];
-  passes=0;draw();
-}
-
-function endGame(){
-  gameOver=true;
-  let black=captures[1],white=captures[2]+6.5;
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(board[r][c]===1)black++;else if(board[r][c]===2)white++;}
-  const winner=black>white?'黑方':'白方';
-  document.getElementById('msg').textContent=`游戏结束！黑:${black.toFixed(1)} 白:${white.toFixed(1)} → ${winner}胜`;
-  document.getElementById('status').textContent='游戏结束';
-}
-
-function draw(){
-  ctx.fillStyle='#c8a84b';ctx.fillRect(0,0,W,W);
-  ctx.strokeStyle='#8b6914';ctx.lineWidth=0.8;
-  for(let i=0;i<N;i++){
-    ctx.beginPath();ctx.moveTo(PAD+i*CELL,PAD);ctx.lineTo(PAD+i*CELL,PAD+(N-1)*CELL);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(PAD,PAD+i*CELL);ctx.lineTo(PAD+(N-1)*CELL,PAD+i*CELL);ctx.stroke();
-  }
-  for(const[r,c]of STAR_POINTS){
-    ctx.fillStyle='#6b4f0a';ctx.beginPath();ctx.arc(PAD+c*CELL,PAD+r*CELL,3.5,0,Math.PI*2);ctx.fill();
-  }
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
-    if(!board[r][c])continue;
-    const x=PAD+c*CELL,y=PAD+r*CELL,bl=board[r][c]===1;
-    const g=ctx.createRadialGradient(x-3,y-3,2,x,y,CELL*0.44);
-    g.addColorStop(0,bl?'#555':'#fff');g.addColorStop(1,bl?'#000':'#bbb');
-    ctx.beginPath();ctx.arc(x,y,CELL*0.44,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
-    ctx.strokeStyle=bl?'#111':'#888';ctx.lineWidth=0.5;ctx.stroke();
-  }
-  if(history.length){
-    const l=history[history.length-1];
-    if(!l.pass){
-      ctx.strokeStyle=l.col===1?'#f00':'#00f';ctx.lineWidth=1.5;
-      ctx.beginPath();ctx.arc(PAD+l.c*CELL,PAD+l.r*CELL,5,0,Math.PI*2);ctx.stroke();
-    }
-  }
-}
-
-cv.addEventListener('click',e=>{
-  if(gameOver)return;
-  if(mode==='ai'&&!playerTurn)return;
-  const rect=cv.getBoundingClientRect();
-  const scaleX=W/rect.width,scaleY=W/rect.height;
-  const x=(e.clientX-rect.left)*scaleX,y=(e.clientY-rect.top)*scaleY;
-  const c=Math.round((x-PAD)/CELL),r=Math.round((y-PAD)/CELL);
-  if(r<0||r>=N||c<0||c>=N)return;
-  const col=mode==='pvp'?(playerTurn?1:2):1;
-  const snap=JSON.stringify(board);
-  if(tryPlace(r,c,col)){
-    history.push({r,c,col,boardSnap:snap,caps:{...captures}});
-    passes=0;draw();
-    if(mode==='ai'){playerTurn=false;document.getElementById('status').textContent='AI思考中...';aiMove();}
-    else{playerTurn=!playerTurn;document.getElementById('status').textContent=playerTurn?'黑方落子':'白方落子';}
-  }
-});
-
-resetGame();
-</script>
 <script src="game-core.js"></script>
 <script>
-window.addEventListener('load', function() {
-  if (window.DongGame) DongGame.enhanceNav('weiqi');
-  document.addEventListener('click', function(e) {
-    if (e.target && (e.target.tagName === 'CANVAS' || e.target.classList.contains('cell') || e.target.classList.contains('piece'))) {
-      if (window.DongGame) DongGame.play('move');
+(function () {
+  const LOGICAL = 560;
+  const STARS = {
+    9: [[2, 2], [2, 6], [4, 4], [6, 2], [6, 6]],
+    13: [[3, 3], [3, 9], [6, 6], [9, 3], [9, 9]],
+    19: [[3, 3], [3, 9], [3, 15], [9, 3], [9, 9], [9, 15], [15, 3], [15, 9], [15, 15]]
+  };
+  const KOMI = { 9: 3.5, 13: 5.5, 19: 6.5 };
+  const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const statusEl = document.getElementById('status');
+  const msgEl = document.getElementById('msg');
+  const blackCapEl = document.getElementById('black-cap');
+  const whiteCapEl = document.getElementById('white-cap');
+  const aiControls = document.getElementById('aiControls');
+
+  let N = window.innerWidth < 600 ? 9 : 13;
+  let board = [];
+  let history = [];
+  let captures = { 1: 0, 2: 0 };
+  let prevBoardHash = '';
+  let passes = 0;
+  let gameOver = false;
+  let currentTurn = 1;
+  let mode = 'ai';
+  let difficulty = 'medium';
+  let aiTimer = null;
+  let hoverPos = null;
+  let territoryMap = null;
+
+  function clearAiTimer() {
+    if (aiTimer) {
+      clearTimeout(aiTimer);
+      aiTimer = null;
+    }
+  }
+
+  function cloneBoard(b) {
+    return b.map((row) => row.slice());
+  }
+
+  function hashBoard(b) {
+    return b.map((row) => row.join('')).join('|');
+  }
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = LOGICAL * dpr;
+    cv.height = LOGICAL * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function getGroupOn(b, r, c) {
+    const col = b[r][c];
+    const visited = new Set([`${r},${c}`]);
+    const queue = [[r, c]];
+    const stones = [];
+    const liberties = new Set();
+
+    while (queue.length) {
+      const [cr, cc] = queue.shift();
+      stones.push({ r: cr, c: cc });
+      for (const [dr, dc] of DIRS) {
+        const nr = cr + dr, nc = cc + dc;
+        if (nr < 0 || nr >= N || nc < 0 || nc >= N) continue;
+        const key = `${nr},${nc}`;
+        if (b[nr][nc] === 0) {
+          liberties.add(key);
+        } else if (b[nr][nc] === col && !visited.has(key)) {
+          visited.add(key);
+          queue.push([nr, nc]);
+        }
+      }
+    }
+    return { stones, liberties };
+  }
+
+  // Pure move simulation: returns { ok, board, captured, newHash, reason }
+  function simulateMove(srcBoard, r, c, col, koHash) {
+    if (srcBoard[r][c] !== 0) return { ok: false, reason: 'occupied' };
+    const next = cloneBoard(srcBoard);
+    next[r][c] = col;
+    const opp = col === 1 ? 2 : 1;
+    let captured = 0;
+
+    for (const [dr, dc] of DIRS) {
+      const nr = r + dr, nc = c + dc;
+      if (nr < 0 || nr >= N || nc < 0 || nc >= N || next[nr][nc] !== opp) continue;
+      const g = getGroupOn(next, nr, nc);
+      if (g.liberties.size === 0) {
+        captured += g.stones.length;
+        for (const st of g.stones) next[st.r][st.c] = 0;
+      }
+    }
+
+    const self = getGroupOn(next, r, c);
+    if (self.liberties.size === 0 && captured === 0) {
+      return { ok: false, reason: 'suicide' };
+    }
+
+    const newHash = hashBoard(next);
+    if (koHash && newHash === koHash) {
+      return { ok: false, reason: 'ko' };
+    }
+
+    return { ok: true, board: next, captured, newHash };
+  }
+
+  function isTrueEye(b, r, c, col) {
+    if (b[r][c] !== 0) return false;
+    for (const [dr, dc] of DIRS) {
+      const nr = r + dr, nc = c + dc;
+      if (nr >= 0 && nr < N && nc >= 0 && nc < N && b[nr][nc] !== col) return false;
+    }
+    let diagOpp = 0;
+    let diagBound = 0;
+    for (const [dr, dc] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+      const nr = r + dr, nc = c + dc;
+      if (nr < 0 || nr >= N || nc < 0 || nc >= N) diagBound++;
+      else if (b[nr][nc] !== 0 && b[nr][nc] !== col) diagOpp++;
+    }
+    return diagBound > 0 ? diagOpp === 0 : diagOpp <= 1;
+  }
+
+  function updateCapsUI() {
+    blackCapEl.textContent = captures[1];
+    whiteCapEl.textContent = captures[2];
+  }
+
+  function updateStatus() {
+    if (gameOver) return;
+    if (mode === 'pvp') {
+      statusEl.textContent = currentTurn === 1 ? '黑棋落子' : '白棋落子';
+    } else if (currentTurn === 1) {
+      statusEl.textContent = '轮到你 — 黑棋';
+    } else {
+      const label = difficulty === 'hard' ? '大师 AI' : difficulty === 'easy' ? '入门 AI' : '进阶 AI';
+      statusEl.textContent = `${label} 思考中…`;
+    }
+  }
+
+  function applyMove(r, c, col) {
+    const res = simulateMove(board, r, c, col, prevBoardHash);
+    if (!res.ok) {
+      if (res.reason === 'ko') msgEl.textContent = '打劫禁着：不能立即提回，请先寻劫材';
+      else if (res.reason === 'suicide') msgEl.textContent = '禁着点：无气自杀点不可落子';
+      return false;
+    }
+
+    history.push({
+      pass: false,
+      r,
+      c,
+      col,
+      boardBefore: cloneBoard(board),
+      capsBefore: { ...captures },
+      prevHashBefore: prevBoardHash,
+      passesBefore: passes
+    });
+
+    prevBoardHash = hashBoard(board);
+    board = res.board;
+    captures[col] += res.captured;
+    passes = 0;
+    territoryMap = null;
+    updateCapsUI();
+    msgEl.textContent = res.captured > 0 ? `${col === 1 ? '黑棋' : '白棋'}提掉 ${res.captured} 子！` : '对局进行中';
+
+    if (window.DongGame) DongGame.play(res.captured > 0 ? 'capture' : 'move');
+    draw();
+    return true;
+  }
+
+  function evalWeiqiMove(r, c, simRes, col) {
+    const opp = col === 1 ? 2 : 1;
+    const next = simRes.board;
+    let score = simRes.captured * 45;
+
+    // Bonus for saving own group in atari before this move
+    for (const [dr, dc] of DIRS) {
+      const nr = r + dr, nc = c + dc;
+      if (nr < 0 || nr >= N || nc < 0 || nc >= N) continue;
+      if (board[nr][nc] === col) {
+        const beforeG = getGroupOn(board, nr, nc);
+        if (beforeG.liberties.size === 1) {
+          const afterG = getGroupOn(next, r, c);
+          if (afterG.liberties.size >= 2) score += beforeG.stones.length * 32;
+        }
+      } else if (next[nr][nc] === opp) {
+        const oppAfter = getGroupOn(next, nr, nc);
+        if (oppAfter.liberties.size === 1) score += oppAfter.stones.length * 22;
+        else if (oppAfter.liberties.size === 2) score += oppAfter.stones.length * 4;
+      }
+    }
+
+    const selfAfter = getGroupOn(next, r, c);
+    if (selfAfter.liberties.size === 1 && simRes.captured === 0) {
+      score -= selfAfter.stones.length * 28; // self-atari penalty
+    } else {
+      score += Math.min(selfAfter.liberties.size, 5) * 2.2;
+    }
+
+    // Star / third-fourth line positional heuristics
+    const dEdgeR = Math.min(r, N - 1 - r);
+    const dEdgeC = Math.min(c, N - 1 - c);
+    if ((dEdgeR === 2 || dEdgeR === 3) && (dEdgeC === 2 || dEdgeC === 3)) score += 9;
+    else if (dEdgeR === 0 || dEdgeC === 0) score -= 5;
+
+    // Neighbor stone interaction (contact / extension)
+    let friendly = 0, enemies = 0;
+    for (let dr = -2; dr <= 2; dr++) {
+      for (let dc = -2; dc <= 2; dc++) {
+        if (!dr && !dc) continue;
+        const nr = r + dr, nc = c + dc;
+        if (nr < 0 || nr >= N || nc < 0 || nc >= N) continue;
+        if (board[nr][nc] === col) friendly++;
+        else if (board[nr][nc] === opp) enemies++;
+      }
+    }
+    score += Math.min(enemies, 3) * 2.5 + Math.min(friendly, 3) * 1.5;
+    return score;
+  }
+
+  function scheduleAiMove() {
+    clearAiTimer();
+    if (gameOver || mode !== 'ai' || currentTurn !== 2) return;
+    updateStatus();
+
+    aiTimer = setTimeout(() => {
+      aiTimer = null;
+      if (gameOver || mode !== 'ai' || currentTurn !== 2) return;
+
+      const legalMoves = [];
+      const curHash = hashBoard(board);
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (board[r][c] !== 0) continue;
+          if (isTrueEye(board, r, c, 2)) continue;
+          const sim = simulateMove(board, r, c, 2, prevBoardHash);
+          if (!sim.ok) continue;
+          const s = evalWeiqiMove(r, c, sim, 2);
+          legalMoves.push({ r, c, sim, s });
+        }
+      }
+
+      if (!legalMoves.length) {
+        passMove(true);
+        return;
+      }
+
+      legalMoves.sort((a, b) => b.s - a.s);
+      let chosen = legalMoves[0];
+
+      if (difficulty === 'easy') {
+        const pool = legalMoves.slice(0, Math.min(8, legalMoves.length));
+        chosen = pool[Math.floor(Math.random() * pool.length)];
+      } else if (difficulty === 'medium') {
+        if (chosen.s < -10 && passes >= 1) { passMove(true); return; }
+        const top = legalMoves.slice(0, Math.min(3, legalMoves.length));
+        chosen = top[Math.floor(Math.random() * top.length)];
+      } else {
+        // Hard: 2-ply tactical check on top 14 candidates
+        const top = legalMoves.slice(0, Math.min(14, legalMoves.length));
+        let bestVal = -Infinity;
+        for (const cand of top) {
+          let val = cand.s;
+          const nextBoard = cand.sim.board;
+          let worstReply = 0;
+          for (let rr = 0; rr < N; rr++) {
+            for (let cc = 0; cc < N; cc++) {
+              if (nextBoard[rr][cc] !== 0) continue;
+              let adj = false;
+              for (const [dr, dc] of DIRS) {
+                const nr = rr + dr, nc = cc + dc;
+                if (nr >= 0 && nr < N && nc >= 0 && nc < N && nextBoard[nr][nc] !== 0) {
+                  adj = true; break;
+                }
+              }
+              if (!adj) continue;
+              const oppSim = simulateMove(nextBoard, rr, cc, 1, curHash);
+              if (!oppSim.ok) continue;
+              if (oppSim.captured > 0) {
+                const loss = oppSim.captured * 40;
+                if (loss > worstReply) worstReply = loss;
+              }
+            }
+          }
+          val -= worstReply * 0.75;
+          if (val > bestVal) {
+            bestVal = val;
+            chosen = cand;
+          }
+        }
+        if (bestVal < -8 && passes >= 1) {
+          passMove(true);
+          return;
+        }
+      }
+
+      if (applyMove(chosen.r, chosen.c, 2)) {
+        currentTurn = 1;
+        updateStatus();
+      } else {
+        passMove(true);
+      }
+    }, difficulty === 'hard' ? 220 : 280);
+  }
+
+  function passMove(isAI = false) {
+    if (gameOver) return;
+    if (mode === 'ai' && !isAI && currentTurn !== 1) return;
+    clearAiTimer();
+
+    const col = isAI ? 2 : currentTurn;
+    history.push({
+      pass: true,
+      col,
+      boardBefore: cloneBoard(board),
+      capsBefore: { ...captures },
+      prevHashBefore: prevBoardHash,
+      passesBefore: passes
+    });
+
+    passes++;
+    if (window.DongGame) DongGame.play('click');
+    msgEl.textContent = `${col === 1 ? '黑方' : '白方'}虚着一手`;
+
+    if (passes >= 2) {
+      endGame();
+      return;
+    }
+
+    currentTurn = col === 1 ? 2 : 1;
+    updateStatus();
+    if (mode === 'ai' && currentTurn === 2) {
+      scheduleAiMove();
+    }
+  }
+
+  function undoMove() {
+    clearAiTimer();
+    if (!history.length) return;
+
+    if (mode === 'ai') {
+      if (currentTurn !== 1 || gameOver) {
+        const last = history[history.length - 1];
+        if (last.col === 1) {
+          const item = history.pop();
+          board = item.boardBefore;
+          captures = item.capsBefore;
+          prevBoardHash = item.prevHashBefore;
+          passes = item.passesBefore;
+        } else if (history.length >= 2) {
+          history.pop();
+          const item = history.pop();
+          board = item.boardBefore;
+          captures = item.capsBefore;
+          prevBoardHash = item.prevHashBefore;
+          passes = item.passesBefore;
+        }
+      } else if (history.length >= 2) {
+        history.pop();
+        const item = history.pop();
+        board = item.boardBefore;
+        captures = item.capsBefore;
+        prevBoardHash = item.prevHashBefore;
+        passes = item.passesBefore;
+      } else {
+        return;
+      }
+      currentTurn = 1;
+    } else {
+      const item = history.pop();
+      board = item.boardBefore;
+      captures = item.capsBefore;
+      prevBoardHash = item.prevHashBefore;
+      passes = item.passesBefore;
+      currentTurn = item.col;
+    }
+
+    gameOver = false;
+    territoryMap = null;
+    updateCapsUI();
+    updateStatus();
+    msgEl.textContent = '已悔棋';
+    if (window.DongGame) DongGame.play('click');
+    draw();
+  }
+
+  function computeAreaScore() {
+    const tMap = Array.from({ length: N }, () => Array(N).fill(0)); // 1 black, 2 white
+    const visited = Array.from({ length: N }, () => Array(N).fill(false));
+    let blackScore = 0;
+    let whiteScore = KOMI[N] || 6.5;
+
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (board[r][c] === 1) {
+          blackScore++;
+          tMap[r][c] = 1;
+        } else if (board[r][c] === 2) {
+          whiteScore++;
+          tMap[r][c] = 2;
+        } else if (!visited[r][c]) {
+          const queue = [[r, c]];
+          visited[r][c] = true;
+          const region = [];
+          const borders = new Set();
+          while (queue.length) {
+            const [cr, cc] = queue.shift();
+            region.push([cr, cc]);
+            for (const [dr, dc] of DIRS) {
+              const nr = cr + dr, nc = cc + dc;
+              if (nr < 0 || nr >= N || nc < 0 || nc >= N) continue;
+              if (board[nr][nc] === 0 && !visited[nr][nc]) {
+                visited[nr][nc] = true;
+                queue.push([nr, nc]);
+              } else if (board[nr][nc] !== 0) {
+                borders.add(board[nr][nc]);
+              }
+            }
+          }
+          if (borders.size === 1) {
+            const owner = borders.has(1) ? 1 : 2;
+            if (owner === 1) blackScore += region.length;
+            else whiteScore += region.length;
+            for (const [rr, cc] of region) tMap[rr][cc] = owner;
+          }
+        }
+      }
+    }
+
+    return { blackScore, whiteScore, tMap };
+  }
+
+  function endGame() {
+    clearAiTimer();
+    gameOver = true;
+    const { blackScore, whiteScore, tMap } = computeAreaScore();
+    territoryMap = tMap;
+    draw();
+    const winner = blackScore > whiteScore ? '黑方胜' : '白方胜';
+    statusEl.textContent = `终局 · ${winner}`;
+    msgEl.textContent = `中国数子法：黑 ${blackScore.toFixed(1)} 子 · 白 ${whiteScore.toFixed(1)} 子（含贴目）→ ${winner}`;
+    if (window.DongGame) {
+      if (mode === 'ai') {
+        if (blackScore > whiteScore) { DongGame.play('win'); DongGame.recordWin('weiqi'); }
+        else DongGame.play('lose');
+      } else {
+        DongGame.play('win');
+      }
+    }
+  }
+
+  function draw() {
+    const pad = N === 19 ? 26 : 30;
+    const cell = (LOGICAL - pad * 2) / (N - 1);
+
+    const grad = ctx.createLinearGradient(0, 0, LOGICAL, LOGICAL);
+    grad.addColorStop(0, '#d5b46e');
+    grad.addColorStop(1, '#bd974f');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, LOGICAL, LOGICAL);
+
+    ctx.strokeStyle = 'rgba(65, 44, 10, 0.65)';
+    ctx.lineWidth = 0.9;
+    for (let i = 0; i < N; i++) {
+      const p = pad + i * cell;
+      ctx.beginPath();
+      ctx.moveTo(p, pad);
+      ctx.lineTo(p, pad + (N - 1) * cell);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(pad, p);
+      ctx.lineTo(pad + (N - 1) * cell, p);
+      ctx.stroke();
+    }
+
+    for (const [r, c] of (STARS[N] || [])) {
+      ctx.fillStyle = '#4e3508';
+      ctx.beginPath();
+      ctx.arc(pad + c * cell, pad + r * cell, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Territory markers when scored
+    if (territoryMap) {
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (board[r][c] !== 0 || territoryMap[r][c] === 0) continue;
+          const x = pad + c * cell;
+          const y = pad + r * cell;
+          const s = cell * 0.28;
+          ctx.fillStyle = territoryMap[r][c] === 1 ? 'rgba(15,15,15,0.68)' : 'rgba(255,255,255,0.78)';
+          ctx.fillRect(x - s / 2, y - s / 2, s, s);
+        }
+      }
+    }
+
+    // Hover preview
+    if (hoverPos && !gameOver && (mode === 'pvp' || currentTurn === 1)) {
+      const { r, c } = hoverPos;
+      if (!board[r][c]) {
+        ctx.save();
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = currentTurn === 1 ? '#111' : '#fff';
+        ctx.beginPath();
+        ctx.arc(pad + c * cell, pad + r * cell, cell * 0.43, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Stones
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (!board[r][c]) continue;
+        const x = pad + c * cell;
+        const y = pad + r * cell;
+        const bl = board[r][c] === 1;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.34)';
+        ctx.shadowBlur = 3.5;
+        ctx.shadowOffsetY = 1.5;
+        const g = ctx.createRadialGradient(x - 3, y - 3, 1.5, x, y, cell * 0.45);
+        g.addColorStop(0, bl ? '#5a5a5a' : '#ffffff');
+        g.addColorStop(1, bl ? '#080808' : '#cbc6bc');
+        ctx.beginPath();
+        ctx.arc(x, y, cell * 0.44, 0, Math.PI * 2);
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = bl ? '#000' : '#948d7f';
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+
+    // Last move dot
+    for (let i = history.length - 1; i >= 0; i--) {
+      const last = history[i];
+      if (!last.pass) {
+        ctx.strokeStyle = last.col === 1 ? '#ff6248' : '#c94e42';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(pad + last.c * cell, pad + last.r * cell, cell * 0.16, 0, Math.PI * 2);
+        ctx.stroke();
+        break;
+      }
+    }
+  }
+
+  function getCoords(e) {
+    const pad = N === 19 ? 26 : 30;
+    const cell = (LOGICAL - pad * 2) / (N - 1);
+    const rect = cv.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (LOGICAL / rect.width);
+    const y = (e.clientY - rect.top) * (LOGICAL / rect.height);
+    const c = Math.round((x - pad) / cell);
+    const r = Math.round((y - pad) / cell);
+    if (r < 0 || r >= N || c < 0 || c >= N) return null;
+    return { r, c };
+  }
+
+  function resetGame() {
+    clearAiTimer();
+    board = Array.from({ length: N }, () => Array(N).fill(0));
+    history = [];
+    captures = { 1: 0, 2: 0 };
+    prevBoardHash = '';
+    passes = 0;
+    gameOver = false;
+    currentTurn = 1;
+    hoverPos = null;
+    territoryMap = null;
+    updateCapsUI();
+    updateStatus();
+    msgEl.textContent = `当前 ${N}×${N} 棋盘 · 点击交叉点落子`;
+    draw();
+  }
+
+  cv.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const pos = getCoords(e);
+    if (!hoverPos && !pos) return;
+    if (hoverPos && pos && hoverPos.r === pos.r && hoverPos.c === pos.c) return;
+    hoverPos = pos;
+    draw();
+  });
+  cv.addEventListener('pointerleave', () => {
+    if (hoverPos) { hoverPos = null; draw(); }
+  });
+
+  cv.addEventListener('click', (e) => {
+    if (gameOver) return;
+    if (mode === 'ai' && currentTurn !== 1) return;
+    const pos = getCoords(e);
+    if (!pos) return;
+    const col = mode === 'pvp' ? currentTurn : 1;
+    if (applyMove(pos.r, pos.c, col)) {
+      currentTurn = col === 1 ? 2 : 1;
+      updateStatus();
+      if (mode === 'ai') scheduleAiMove();
     }
   });
-});
+
+  document.querySelectorAll('#modeGroup .pill-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      mode = btn.dataset.mode;
+      document.querySelectorAll('#modeGroup .pill-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      aiControls.hidden = mode !== 'ai';
+      if (window.DongGame) DongGame.play('click');
+      resetGame();
+    });
+  });
+
+  document.querySelectorAll('#diffGroup .pill-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      difficulty = btn.dataset.diff;
+      document.querySelectorAll('#diffGroup .pill-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (window.DongGame) DongGame.play('click');
+      resetGame();
+    });
+  });
+
+  document.querySelectorAll('#sizeGroup .pill-btn').forEach((btn) => {
+    if (parseInt(btn.dataset.size, 10) === N) btn.classList.add('active');
+    btn.addEventListener('click', () => {
+      N = parseInt(btn.dataset.size, 10);
+      document.querySelectorAll('#sizeGroup .pill-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (window.DongGame) DongGame.play('click');
+      resetGame();
+    });
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if (window.DongGame) DongGame.play('click');
+    resetGame();
+  });
+  document.getElementById('undoBtn').addEventListener('click', undoMove);
+  document.getElementById('passBtn').addEventListener('click', () => passMove(false));
+  document.getElementById('scoreBtn').addEventListener('click', () => {
+    if (!gameOver) endGame();
+  });
+
+  window.addEventListener('resize', () => { resizeCanvas(); draw(); });
+  window.addEventListener('load', () => {
+    if (window.DongGame) DongGame.enhanceNav('weiqi');
+    resizeCanvas();
+    resetGame();
+  });
+})();
 </script>
 </body>
 </html>
