@@ -1,95 +1,203 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="欢迎来到我的个人主页">
-    <title>我的个人主页</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="donghaha 的水墨古风个人博客与在线小游戏雅集 · donghaha.online">
+  <title>墨韵小筑 · donghaha 个人博客</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <!-- Background slideshow -->
-    <div class="background-slideshow">
-        <div class="slide active"></div>
-        <div class="slide"></div>
-        <div class="slide"></div>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top">
+        <span class="seal">冬哈</span>
+        <div class="brand-text">
+          <span class="brand-name">墨韵小筑</span>
+          <span class="brand-domain">donghaha.online</span>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a class="nav-link active" href="#blog">文墨随笔</a>
+        <a class="nav-link" href="#games">游艺小戏</a>
+        <a class="nav-link" href="#projects">造物录</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn" id="themeBtn" type="button">🌙 松烟夜读</button>
+        <button class="btn btn-vermilion" id="openEditorBtn" type="button">✍️ 落笔成文</button>
+      </div>
     </div>
+  </header>
 
-    <!-- Overlay for better text readability -->
-    <div class="overlay"></div>
-
-    <!-- Main content -->
+  <div class="hero-wrap" id="top">
+    <div class="hero-bg"></div>
     <div class="container">
-        <header class="header">
-            <div class="profile-section">
-                <div class="avatar-wrapper">
-                    <img src="https://github.com/roman666123.png" alt="Profile Avatar" class="avatar">
-                </div>
-                <h1 class="name">Roman666123</h1>
-                <p class="tagline">✨ 欢迎来到我的个人空间 ✨</p>
+      <section class="hero">
+        <div class="hero-main">
+          <div class="greeting-tag" id="greetingPill">墨韵清欢 · 欢迎来访 donghaha.online</div>
+          <h1>竹影清风，<span class="accent-word">donghaha</span> 的<br>文墨博客与游艺清欢</h1>
+          <p class="hero-desc">
+            一纸宣素，记下代码耕耘、动漫数据可视化、独立游戏打磨与日常折腾；卷中亦辟「游艺小戏」一隅，收容八款升级后的在线小游戏，归于同一域名，闲时可随手对弈一局。
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-ink" href="#blog">品读随笔</a>
+            <a class="btn btn-vermilion" href="#games">入局小游戏</a>
+            <a class="btn" href="https://github.com/roman666123" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </div>
+        </div>
+
+        <aside class="author-card">
+          <div class="author-top">
+            <div class="author-avatar">
+              <span>冬</span>
+              <img src="https://github.com/roman666123.png" alt="donghaha" onerror="this.style.display='none'">
             </div>
-        </header>
-
-        <main class="main-content">
-            <section class="about-section">
-                <h2>关于我</h2>
-                <p>热爱编程、二次元和技术的开发者</p>
-            </section>
-
-            <section class="links-section">
-                <h2>链接</h2>
-                <div class="link-cards">
-                    <a href="https://github.com/roman666123" class="link-card" target="_blank" rel="noopener noreferrer">
-                        <svg class="icon" viewBox="0 0 16 16" width="32" height="32">
-                            <path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
-                        </svg>
-                        <span>GitHub</span>
-                    </a>
-                    
-                    <a href="#" class="link-card">
-                        <svg class="icon" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                            <polyline points="22,6 12,13 2,6"></polyline>
-                        </svg>
-                        <span>联系我</span>
-                    </a>
-
-                    <a href="https://donghaha.online" class="link-card">
-                        <svg class="icon" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <line x1="2" y1="12" x2="22" y2="12"></line>
-                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-                        </svg>
-                        <span>个人网站</span>
-                    </a>
-                </div>
-            </section>
-
-            <section class="stats-section">
-                <h2>统计信息</h2>
-                <div class="stats-cards">
-                    <div class="stat-card">
-                        <div class="stat-number">∞</div>
-                        <div class="stat-label">代码行数</div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-number">💻</div>
-                        <div class="stat-label">项目</div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-number">🌟</div>
-                        <div class="stat-label">创造力</div>
-                    </div>
-                </div>
-            </section>
-        </main>
-
-        <footer class="footer">
-            <p>&copy; 2024 Roman666123. Made with ❤️</p>
-            <p class="domain-info">🌐 donghaha.online</p>
-        </footer>
+            <div>
+              <div class="author-name">donghaha <span class="seal" style="width:20px;height:20px;font-size:10px">印</span></div>
+              <div class="author-sub">代码匠人 · 二次元 · 独立游戏探索中</div>
+            </div>
+          </div>
+          <div class="author-quote">「写几行清净代码，记几段人间折腾，闲来落子两三盘。」</div>
+          <div class="ink-stats">
+            <div class="ink-stat"><strong id="postCountStat">4</strong><span>文墨篇目</span></div>
+            <div class="ink-stat"><strong>8</strong><span>在线小戏</span></div>
+            <div class="ink-stat"><strong id="playCountStat">0</strong><span>本地局数</span></div>
+          </div>
+        </aside>
+      </section>
     </div>
+  </div>
 
-    <script src="script.js"></script>
+  <main class="container">
+    <!-- Blog Section -->
+    <section class="section" id="blog">
+      <div class="sec-head">
+        <div class="sec-title-wrap">
+          <span class="sec-seal">文</span>
+          <div>
+            <h2 class="sec-title">文墨随笔</h2>
+            <p class="sec-sub">技术复盘、游戏打磨与日常折腾笔记，支持分类筛选、搜索与本地落笔</p>
+          </div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="tabs" id="catTabs">
+          <button class="tab active" data-cat="全部" type="button">全部</button>
+          <button class="tab" data-cat="技术开发" type="button">技术开发</button>
+          <button class="tab" data-cat="游戏制作" type="button">游戏制作</button>
+          <button class="tab" data-cat="折腾日记" type="button">折腾日记</button>
+        </div>
+        <input class="search-input" id="blogSearch" type="search" placeholder="寻觅篇名、摘要或标签...">
+      </div>
+      <div class="blog-grid" id="blogGrid"></div>
+    </section>
+
+    <!-- Online Mini-Games Section -->
+    <section class="section sec-divider" id="games">
+      <div class="sec-head">
+        <div class="sec-title-wrap">
+          <span class="sec-seal">戏</span>
+          <div>
+            <h2 class="sec-title">游艺清欢 · 在线小游戏</h2>
+            <p class="sec-sub">八款纯前端小游戏均已接入合成音效、最高分纪录与移动端操控，点开即玩</p>
+          </div>
+        </div>
+        <div class="tabs" id="gameTabs">
+          <button class="tab active" data-type="全部" type="button">全部</button>
+          <button class="tab" data-type="棋道博弈" type="button">棋道博弈</button>
+          <button class="tab" data-type="益智清玩" type="button">益智清玩</button>
+          <button class="tab" data-type="街机雅趣" type="button">街机雅趣</button>
+        </div>
+      </div>
+      <div class="games-panel">
+        <div class="game-grid" id="gameGrid"></div>
+      </div>
+    </section>
+
+    <!-- Projects Section -->
+    <section class="section sec-divider" id="projects">
+      <div class="sec-head">
+        <div class="sec-title-wrap">
+          <span class="sec-seal">录</span>
+          <div>
+            <h2 class="sec-title">造物录 · 开源仓库</h2>
+            <p class="sec-sub">GitHub @roman666123 名下主要项目</p>
+          </div>
+        </div>
+      </div>
+      <div class="proj-grid">
+        <a class="proj-card" href="https://github.com/roman666123/mybackground" target="_blank" rel="noopener noreferrer">
+          <h3>mybackground · 墨韵小筑</h3>
+          <p>水墨风个人博客与在线小游戏统一主页仓库，绑定自定义域名 donghaha.online。</p>
+        </a>
+        <a class="proj-card" href="https://github.com/roman666123/webgames" target="_blank" rel="noopener noreferrer">
+          <h3>webgames · 网页游艺集</h3>
+          <p>零依赖纯前端八款小游戏原仓库，现已全面升级并入本博客主页。</p>
+        </a>
+        <a class="proj-card" href="https://github.com/roman666123/bishe" target="_blank" rel="noopener noreferrer">
+          <h3>bishe · 番剧数据可视化</h3>
+          <p>基于 Bilibili 的动漫数据可视化系统（Python / Flask / MySQL / ECharts）。</p>
+        </a>
+        <a class="proj-card" href="https://github.com/roman666123/PinTuGame" target="_blank" rel="noopener noreferrer">
+          <h3>PinTuGame · 拼图小戏</h3>
+          <p>拼图小游戏与个人 GitHub 主页配置实验仓库。</p>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>© 2026 donghaha · <strong>donghaha.online</strong> · 宣纸水墨版 · 彩蛋暗语：↑↑↓↓←→←→BA</p>
+    </div>
+  </footer>
+
+  <!-- Article Reader Modal -->
+  <div class="modal-backdrop" id="readerModal">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h2 id="readerTitle" style="font-size:1.4rem;margin-bottom:6px"></h2>
+          <div id="readerMeta" style="font-size:12.5px;color:var(--ink-muted)"></div>
+        </div>
+        <button class="close-btn" id="closeReaderBtn" type="button">×</button>
+      </div>
+      <div class="article-body" id="readerBody"></div>
+    </div>
+  </div>
+
+  <!-- Write Post Modal -->
+  <div class="modal-backdrop" id="editorModal">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h2 style="font-size:1.3rem">✍️ 落笔成文</h2>
+          <div style="font-size:12.5px;color:var(--ink-muted)">发布后即存于本地，点击「导出 posts.js」可一键覆盖提交至 GitHub 上线</div>
+        </div>
+        <button class="close-btn" id="closeEditorBtn" type="button">×</button>
+      </div>
+      <div class="form-grid">
+        <input class="input" id="postTitleInput" placeholder="文章篇名">
+        <div class="field-row">
+          <select class="input" id="postCatInput">
+            <option value="技术开发">技术开发</option>
+            <option value="游戏制作">游戏制作</option>
+            <option value="折腾日记">折腾日记</option>
+          </select>
+          <input class="input" id="postTagsInput" placeholder="标签（逗号分隔，如 水墨, Canvas）">
+        </div>
+        <input class="input" id="postSummaryInput" placeholder="简述摘要（选填，留空自动提取）">
+        <textarea class="textarea" id="postContentInput" placeholder="支持基础 Markdown：## 小节标题、- 列表、1. 编号、**加粗**、`代码`"></textarea>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+          <button class="btn" id="exportPostsBtn" type="button">复制 posts.js</button>
+          <button class="btn btn-vermilion" id="publishPostBtn" type="button">发布文章</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="posts/posts.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>

@@ -1,94 +1,24 @@
-# 我的个人主页 / My Personal Homepage
+# donghaha 个人博客 & 小游戏小站
 
-这是一个漂亮的GitHub Pages个人主页，带有动态二次元风格背景轮播效果。
+> 自定义域名：`https://donghaha.online`  
+> GitHub Pages：`https://roman666123.github.io/mybackground/`
 
-## ✨ 特性
+## 本次改造内容
 
-- 🎨 精美的二次元风格背景图片轮播
-- 🌈 流畅的动画和过渡效果
-- 📱 响应式设计，完美支持移动端
-- ✨ 鼠标追踪特效
-- 🎮 隐藏彩蛋（试试 Konami Code）
-- 🌐 自定义域名支持
+1. **个人主页升级为个人博客**：支持文章分类、搜索、Markdown 阅读弹窗、暗夜/浅色主题切换，以及「写文章 → 导出 `posts/posts.js`」本地发文工作流。
+2. **8 款小游戏整合与升级**：全部迁移至 `games/` 目录，共享 `games/game-core.js`（Web Audio 合成音效、静音开关、统一返回博客/游戏大厅顶栏、本地最高分与游玩次数统计），并重点升级了 2048（撤回）、贪吃蛇（变速/穿墙/金苹果/暂停/手机方向盘）、俄罗斯方块（虚影落点/暂存/最高分）、扫雷（首击安全/手机插旗模式）、翻牌记忆（双难度/连击）。
+3. **域名统一方案（重要）**：
+   - 本仓库根目录已包含 `CNAME`（内容为 `donghaha.online`）。
+   - **关键一步**：请前往旧仓库 `roman666123/webgames`，删除里面的 `CNAME` 文件（或在 `webgames` → Settings → Pages 中清空 Custom domain），然后在 `roman666123/mybackground` → Settings → Pages 中确认 Custom domain 为 `donghaha.online` 并勾选 `Enforce HTTPS`。
+   - 完成后，访问 `https://donghaha.online` 与 `https://roman666123.github.io/mybackground/` 都会自动指向这个统一的个人博客与小游戏站！
 
-## 🌐 访问地址
+## 本地覆盖并推送到 GitHub
 
-- GitHub Pages: https://roman666123.github.io/mybackground/
-- 自定义域名: https://donghaha.online
-
-## 📝 域名配置说明
-
-已创建 CNAME 文件，将域名指向 GitHub Pages。
-
-### 需要在域名提供商处完成的DNS配置：
-
-1. 登录你的域名提供商（购买 donghaha.online 的地方）
-2. 进入 DNS 管理页面
-3. 添加以下 DNS 记录：
-
-**方式一：使用 CNAME（推荐）**
+```bash
+git clone https://github.com/roman666123/mybackground.git
+cd mybackground
+# 将压缩包内所有文件解压覆盖到本目录
+git add .
+git commit -m "feat: upgrade homepage to personal blog with improved mini-games"
+git push origin main
 ```
-类型: CNAME
-主机记录: @
-记录值: roman666123.github.io
-```
-
-**方式二：使用 A 记录**
-```
-类型: A
-主机记录: @
-记录值: 185.199.108.153
-记录值: 185.199.109.153
-记录值: 185.199.110.153
-记录值: 185.199.111.153
-```
-
-如果想要 www.donghaha.online 也能访问，再添加：
-```
-类型: CNAME
-主机记录: www
-记录值: roman666123.github.io
-```
-
-4. 等待 DNS 生效（通常 5-30 分钟，最长可能需要 24 小时）
-
-### GitHub Pages 设置：
-
-1. 进入仓库的 Settings
-2. 找到 Pages 部分
-3. Source 选择 main 分支
-4. Custom domain 会自动显示 donghaha.online
-5. 勾选 "Enforce HTTPS"（DNS 生效后）
-
-## 🎨 自定义背景图片
-
-如果想要替换背景图片，编辑 `style.css` 文件中的以下部分：
-
-```css
-.slide:nth-child(1) {
-    background-image: url('你的图片链接1');
-}
-
-.slide:nth-child(2) {
-    background-image: url('你的图片链接2');
-}
-
-.slide:nth-child(3) {
-    background-image: url('你的图片链接3');
-}
-```
-
-## 🛠️ 技术栈
-
-- HTML5
-- CSS3 (Animations, Gradients, Backdrop Filter)
-- JavaScript (ES6+)
-- GitHub Pages
-
-## 📄 许可
-
-MIT License
-
----
-
-Made with ❤️ by Roman666123

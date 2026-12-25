@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>翻牌记忆 — donghaha.online</title>
+<style>
+:root{--bg:#0a0a0f;--surface:#13131a;--surface2:#1c1c26;--accent:#a78bfa;--text:#f0ede8;--muted:#8a87a0;--border:rgba(167,139,250,0.24)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Inter','PingFang SC','Microsoft YaHei',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+nav{width:100%;max-width:520px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between}
+.back{text-decoration:none;color:var(--muted);font-size:13px}.back:hover{color:var(--accent)}
+.nav-title{font-weight:800;font-size:1.15rem;color:var(--accent)}
+.wrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 16px 36px;width:100%;max-width:460px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700;color:var(--accent)}
+.btn{padding:7px 12px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-family:inherit}
+.btn.active{background:rgba(167,139,250,0.18);border-color:var(--accent);color:var(--accent)}
+.grid{display:grid;gap:10px;width:100%}
+.card{aspect-ratio:1/1;border-radius:12px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:clamp(1.4rem,5vw,2rem);cursor:pointer;transition:transform 0.2s,background 0.2s;user-select:none}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card.flipped{background:#231b3a;border-color:var(--accent)}
+.card.matched{background:rgba(52,211,153,0.14);border-color:#34d399;cursor:default}
+.msg{font-size:13px;color:var(--muted);text-align:center;min-height:20px}
+</style>
+</head>
+<body>
+<nav>
+  <a class="back" href="../index.html#games">← 游戏大厅</a>
+  <div class="nav-title">翻牌记忆 PRO</div>
+  <div></div>
+</nav>
+<div class="wrap">
+  <div class="bar">
+    <button class="btn active" data-pairs="8">4×4 经典</button>
+    <button class="btn" data-pairs="12">4×6 进阶</button>
+    <button class="btn" id="resetBtn">重开</button>
+  </div>
+  <div class="bar">
+    <div class="box">步数 <span id="moves">0</span></div>
+    <div class="box">连击 <span id="combo">0</span></div>
+    <div class="box">🏆 最少步 <span id="best">--</span></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="msg" id="msg">找出所有相同图标的配对！</div>
+</div>
+<script src="game-core.js"></script>
+<script>
+const ICONS=['🎮','🚀','⚡','🌙','🔥','💎','🎯','🐱','🌸','🎵','🛸','🧩'];
+let pairs=8,cards=[],flipped=[],matched=0,moves=0,combo=0,lock=false;
+const gridEl=document.getElementById('grid'),msgEl=document.getElementById('msg');
+
+function bestKey(){return 'memory_best_'+pairs;}
+function showBest(){let b=null;try{b=localStorage.getItem(bestKey());}catch(e){}document.getElementById('best').textContent=b?b+'步':'--';}
+function init(){
+  const pool=ICONS.slice(0,pairs);
+  cards=[...pool,...pool].sort(()=>Math.random()-0.5);
+  flipped=[];matched=0;moves=0;combo=0;lock=false;
+  document.getElementById('moves').textContent=0;
+  document.getElementById('combo').textContent=0;
+  msgEl.textContent='找出所有相同图标的配对！';
+  showBest();render();
+}
+function render(){
+  gridEl.style.gridTemplateColumns='repeat(4,1fr)';
+  gridEl.innerHTML='';
+  cards.forEach((icon,idx)=>{
+    const d=document.createElement('div');
+    d.className='card';
+    d.dataset.idx=idx;
+    d.textContent='?';
+    d.addEventListener('click',()=>flip(idx,d));
+    gridEl.appendChild(d);
+  });
+}
+function flip(idx,el){
+  if(lock||el.classList.contains('flipped')||el.classList.contains('matched'))return;
+  el.classList.add('flipped');el.textContent=cards[idx];
+  if(window.DongGame)DongGame.play('click');
+  flipped.push({idx,el});
+  if(flipped.length===2){
+    moves++;document.getElementById('moves').textContent=moves;
+    const[a,b]=flipped;
+    if(cards[a.idx]===cards[b.idx]){
+      a.el.classList.add('matched');b.el.classList.add('matched');
+      matched++;combo++;document.getElementById('combo').textContent=combo;
+      flipped=[];
+      if(window.DongGame)DongGame.play('merge');
+      if(matched===pairs){
+        msgEl.textContent='🎉 全部配对成功！共用 '+moves+' 步';
+        try{const prev=parseInt(localStorage.getItem(bestKey())||'9999');if(moves<prev)localStorage.setItem(bestKey(),moves);}catch(e){}
+        showBest();
+        if(window.DongGame){DongGame.play('win');DongGame.recordWin('memory');DongGame.updateBest('memory',moves,'min');}
+      }
+    } else {
+      combo=0;document.getElementById('combo').textContent=0;
+      lock=true;
+      setTimeout(()=>{
+        a.el.classList.remove('flipped');a.el.textContent='?';
+        b.el.classList.remove('flipped');b.el.textContent='?';
+        flipped=[];lock=false;
+      },650);
+    }
+  }
+}
+document.querySelectorAll('[data-pairs]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('[data-pairs]').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');pairs=parseInt(b.dataset.pairs,10);init();
+}));
+document.getElementById('resetBtn').addEventListener('click',init);
+window.addEventListener('load',()=>{if(window.DongGame)DongGame.enhanceNav('memory');init();});
+</script>
+</body>
+</html>

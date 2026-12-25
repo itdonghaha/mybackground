@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>俄罗斯方块 — donghaha.online</title>
+<style>
+:root{--bg:#0a0a0f;--surface:#13131a;--surface2:#1c1c26;--accent:#f472b6;--text:#f0ede8;--muted:#8a87a0;--border:rgba(244,114,182,0.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Inter','PingFang SC','Microsoft YaHei',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(244,114,182,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(244,114,182,0.03) 1px,transparent 1px);background-size:56px 56px}
+nav{width:100%;max-width:560px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
+.back{text-decoration:none;color:var(--muted);font-size:13px;transition:color 0.2s}
+.back:hover{color:var(--accent)}
+.nav-title{font-weight:800;font-size:1.15rem;color:var(--accent)}
+.wrap{position:relative;z-index:1;display:flex;gap:18px;align-items:flex-start;padding:0 16px 28px;flex-wrap:wrap;justify-content:center}
+canvas#cv{display:block;border-radius:12px;border:1px solid var(--border);background:#0d0a14}
+.side{display:flex;flex-direction:column;gap:10px;width:136px}
+.box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}
+.box-label{font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.box-val{font-weight:800;font-size:1.25rem;color:var(--accent)}
+.mini-cv{display:block;margin:4px auto 0;background:#0d0a14;border-radius:6px;border:1px solid var(--border)}
+.btn{padding:9px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-family:inherit;transition:all 0.2s;width:100%}
+.btn:hover{border-color:var(--accent)}
+.hint{font-size:11px;color:var(--muted);line-height:1.7;text-align:center}
+.controls{display:none;gap:8px;justify-content:center;flex-wrap:wrap;max-width:340px;margin-bottom:24px;position:relative;z-index:1}
+.controls button{padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:14px;cursor:pointer}
+@media(max-width:640px){.controls{display:flex}}
+</style>
+</head>
+<body>
+<nav>
+  <a class="back" href="../index.html#games">← 游戏大厅</a>
+  <div class="nav-title">俄罗斯方块 PRO</div>
+  <div></div>
+</nav>
+<div class="wrap">
+  <canvas id="cv" width="240" height="480"></canvas>
+  <div class="side">
+    <div class="box"><div class="box-label">分数 / 最高</div><div class="box-val"><span id="score">0</span> <small style="font-size:11px;color:var(--muted)">/ <span id="best">0</span></small></div></div>
+    <div class="box"><div class="box-label">等级 / 消行</div><div class="box-val"><span id="level">1</span> <small style="font-size:11px;color:var(--muted)">/ <span id="lines">0</span></small></div></div>
+    <div class="box"><div class="box-label">下一个</div><canvas id="next-cv" class="mini-cv" width="80" height="64"></canvas></div>
+    <div class="box"><div class="box-label">暂存 (C)</div><canvas id="hold-cv" class="mini-cv" width="80" height="64"></canvas></div>
+    <button class="btn" id="startBtn">开始游戏</button>
+    <button class="btn" id="pauseBtn">暂停 (P)</button>
+    <div class="hint">← → 移动 · ↑ 旋转<br>↓ 加速 · 空格 直落<br>C 暂存 · 含虚影落点</div>
+  </div>
+</div>
+<div class="controls">
+  <button data-act="left">←</button>
+  <button data-act="rotate">↻ 旋转</button>
+  <button data-act="right">→</button>
+  <button data-act="down">↓</button>
+  <button data-act="drop">⬇ 直落</button>
+  <button data-act="hold">⇄ 暂存</button>
+</div>
+<script src="game-core.js"></script>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const ncv=document.getElementById('next-cv'),nctx=ncv.getContext('2d');
+const hcv=document.getElementById('hold-cv'),hctx=hcv.getContext('2d');
+const W=10,H=20,B=24;
+const SHAPES=[
+  {m:[[1,1,1,1]],c:'#4ecdc4'},
+  {m:[[1,1],[1,1]],c:'#f0e040'},
+  {m:[[0,1,0],[1,1,1]],c:'#a78bfa'},
+  {m:[[1,0,0],[1,1,1]],c:'#ff6b35'},
+  {m:[[0,0,1],[1,1,1]],c:'#60a5fa'},
+  {m:[[0,1,1],[1,1,0]],c:'#34d399'},
+  {m:[[1,1,0],[0,1,1]],c:'#f472b6'}
+];
+let board,piece,next,held=null,canHold=true,score=0,best=0,level=1,lines=0,timer=null,running=false,paused=false;
+try{best=parseInt(localStorage.getItem('tetrisbest')||'0');}catch(e){}
+document.getElementById('best').textContent=best;
+
+function randPiece(){const s=SHAPES[Math.floor(Math.random()*SHAPES.length)];return{m:s.m.map(r=>[...r]),c:s.c,x:Math.floor((W-s.m[0].length)/2),y:0};}
+function collide(p,ox=0,oy=0,mat=p.m){
+  for(let r=0;r<mat.length;r++)for(let c=0;c<mat[r].length;c++){
+    if(!mat[r][c])continue;
+    const nx=p.x+c+ox,ny=p.y+r+oy;
+    if(nx<0||nx>=W||ny>=H||(ny>=0&&board[ny][nx]))return true;
+  }
+  return false;
+}
+function rotateMat(m){return m[0].map((_,i)=>m.map(r=>r[i]).reverse());}
+function drawMini(c2d,p){
+  c2d.clearRect(0,0,80,64);
+  if(!p)return;
+  const sz=16,ox=(80-p.m[0].length*sz)/2,oy=(64-p.m.length*sz)/2;
+  c2d.fillStyle=p.c;
+  p.m.forEach((r,ri)=>r.forEach((v,ci)=>{if(v)c2d.fillRect(ox+ci*sz+1,oy+ri*sz+1,sz-2,sz-2);}));
+}
+function ghostY(){let gy=0;while(!collide(piece,0,gy+1))gy++;return piece.y+gy;}
+function draw(){
+  ctx.fillStyle='#0d0a14';ctx.fillRect(0,0,W*B,H*B);
+  ctx.strokeStyle='rgba(244,114,182,0.06)';
+  for(let x=0;x<=W;x++){ctx.beginPath();ctx.moveTo(x*B,0);ctx.lineTo(x*B,H*B);ctx.stroke();}
+  for(let y=0;y<=H;y++){ctx.beginPath();ctx.moveTo(0,y*B);ctx.lineTo(W*B,y*B);ctx.stroke();}
+  if(!board)return;
+  board.forEach((r,y)=>r.forEach((c,x)=>{if(c){ctx.fillStyle=c;ctx.fillRect(x*B+1,y*B+1,B-2,B-2);}}));
+  if(piece){
+    const gy=ghostY();
+    ctx.fillStyle='rgba(255,255,255,0.14)';
+    piece.m.forEach((r,ri)=>r.forEach((v,ci)=>{if(v)ctx.fillRect((piece.x+ci)*B+2,(gy+ri)*B+2,B-4,B-4);}));
+    ctx.fillStyle=piece.c;
+    piece.m.forEach((r,ri)=>r.forEach((v,ci)=>{if(v)ctx.fillRect((piece.x+ci)*B+1,(piece.y+ri)*B+1,B-2,B-2);}));
+  }
+  drawMini(nctx,next);drawMini(hctx,held);
+}
+function lock(){
+  piece.m.forEach((r,ri)=>r.forEach((v,ci)=>{if(v&&piece.y+ri>=0)board[piece.y+ri][piece.x+ci]=piece.c;}));
+  let cleared=0;
+  for(let y=H-1;y>=0;y--){if(board[y].every(Boolean)){board.splice(y,1);board.unshift(Array(W).fill(0));cleared++;y++;}}
+  if(cleared){
+    lines+=cleared;
+    score+=[0,100,300,500,800][cleared]*level;
+    level=Math.floor(lines/10)+1;
+    document.getElementById('score').textContent=score;
+    document.getElementById('level').textContent=level;
+    document.getElementById('lines').textContent=lines;
+    if(score>best){
+      best=score;document.getElementById('best').textContent=best;
+      try{localStorage.setItem('tetrisbest',best);}catch(e){}
+      if(window.DongGame)DongGame.updateBest('tetris',best,'max');
+    }
+    if(window.DongGame)DongGame.play('clear');
+    clearInterval(timer);timer=setInterval(tick,Math.max(80,520-level*42));
+  } else if(window.DongGame){DongGame.play('move');}
+  piece=next;next=randPiece();canHold=true;
+  if(collide(piece)){
+    clearInterval(timer);running=false;
+    document.getElementById('startBtn').textContent='重新开始';
+    if(window.DongGame)DongGame.play('lose');
+  }
+  draw();
+}
+function tick(){if(!paused&&running){if(!collide(piece,0,1))piece.y++;else lock();draw();}}
+function startGame(){
+  clearInterval(timer);
+  board=Array.from({length:H},()=>Array(W).fill(0));
+  score=0;level=1;lines=0;held=null;canHold=true;running=true;paused=false;
+  piece=randPiece();next=randPiece();
+  document.getElementById('score').textContent=0;
+  document.getElementById('level').textContent=1;
+  document.getElementById('lines').textContent=0;
+  document.getElementById('startBtn').textContent='重新开始';
+  document.getElementById('pauseBtn').textContent='暂停 (P)';
+  timer=setInterval(tick,500);
+  draw();
+}
+function act(a){
+  if(!running||paused)return;
+  if(a==='left'&&!collide(piece,-1,0))piece.x--;
+  else if(a==='right'&&!collide(piece,1,0))piece.x++;
+  else if(a==='down'){if(!collide(piece,0,1))piece.y++;else lock();}
+  else if(a==='rotate'){const rm=rotateMat(piece.m);if(!collide(piece,0,0,rm))piece.m=rm;else if(!collide(piece,-1,0,rm)){piece.x--;piece.m=rm;}else if(!collide(piece,1,0,rm)){piece.x++;piece.m=rm;}}
+  else if(a==='drop'){while(!collide(piece,0,1))piece.y++;lock();return;}
+  else if(a==='hold'&&canHold){
+    canHold=false;
+    if(!held){held={m:piece.m,c:piece.c};piece=next;next=randPiece();}
+    else{const tmp={m:piece.m,c:piece.c};piece={m:held.m,c:held.c,x:Math.floor((W-held.m[0].length)/2),y:0};held=tmp;}
+    if(window.DongGame)DongGame.play('click');
+  }
+  draw();
+}
+document.getElementById('startBtn').addEventListener('click',()=>{if(window.DongGame)DongGame.play('click');startGame();});
+document.getElementById('pauseBtn').addEventListener('click',()=>{if(!running)return;paused=!paused;document.getElementById('pauseBtn').textContent=paused?'继续 (P)':'暂停 (P)';});
+document.querySelectorAll('.controls button').forEach(b=>b.addEventListener('click',()=>act(b.dataset.act)));
+document.addEventListener('keydown',e=>{
+  if(e.key==='p'||e.key==='P'){if(running){paused=!paused;document.getElementById('pauseBtn').textContent=paused?'继续 (P)':'暂停 (P)';}return;}
+  if(e.key==='c'||e.key==='C'){act('hold');return;}
+  const m={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',ArrowUp:'rotate',' ':'drop'};
+  if(m[e.key]){e.preventDefault();act(m[e.key]);}
+});
+window.addEventListener('load',()=>{if(window.DongGame)DongGame.enhanceNav('tetris');draw();});
+</script>
+</body>
+</html>

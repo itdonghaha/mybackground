@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>扫雷 — donghaha.online</title>
+<style>
+:root{--bg:#0a0a0f;--surface:#13131a;--surface2:#1c1c26;--accent:#34d399;--danger:#ff6b35;--text:#f0ede8;--muted:#8a87a0;--border:rgba(52,211,153,0.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Inter','PingFang SC','Microsoft YaHei',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+nav{width:100%;max-width:600px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between}
+.back{text-decoration:none;color:var(--muted);font-size:13px}.back:hover{color:var(--accent)}
+.nav-title{font-weight:800;font-size:1.15rem;color:var(--accent)}
+.wrap{display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 12px 36px;max-width:100%}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700;color:var(--accent)}
+.btn{padding:7px 12px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-family:inherit}
+.btn.active{background:rgba(52,211,153,0.18);border-color:var(--accent);color:var(--accent)}
+.board-scroll{max-width:100%;overflow-x:auto;padding:4px}
+.board{display:grid;gap:3px;background:var(--surface);padding:8px;border-radius:12px;border:1px solid var(--border)}
+.cell{width:30px;height:30px;border-radius:6px;background:var(--surface2);border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;cursor:pointer;user-select:none}
+.cell.open{background:#0e1714;border-color:rgba(52,211,153,0.12);cursor:default}
+.cell.mine{background:#3b1414}
+.n1{color:#60a5fa}.n2{color:#34d399}.n3{color:#f87171}.n4{color:#a78bfa}.n5{color:#fbbf24}.n6{color:#2dd4bf}.n7{color:#f472b6}.n8{color:#e5e7eb}
+.msg{font-size:13px;color:var(--muted);min-height:20px;text-align:center}
+</style>
+</head>
+<body>
+<nav>
+  <a class="back" href="../index.html#games">← 游戏大厅</a>
+  <div class="nav-title">扫雷 PRO</div>
+  <div></div>
+</nav>
+<div class="wrap">
+  <div class="bar">
+    <button class="btn active" data-lv="0">初级 9×9</button>
+    <button class="btn" data-lv="1">中级 12×12</button>
+    <button class="btn" data-lv="2">高级 16×12</button>
+    <button class="btn" id="flagModeBtn">🚩 插旗模式：关</button>
+    <button class="btn" id="resetBtn">重开</button>
+  </div>
+  <div class="bar">
+    <div class="box">💣 <span id="minesLeft">10</span></div>
+    <div class="box">⏱ <span id="sec">0</span>s</div>
+    <div class="box">🏆 最快 <span id="bestTime">--</span></div>
+  </div>
+  <div class="board-scroll"><div class="board" id="board"></div></div>
+  <div class="msg" id="msg">首击必安全 · 左键翻开 / 右键插旗（手机可开启插旗模式）</div>
+</div>
+<script src="game-core.js"></script>
+<script>
+const LVS=[{r:9,c:9,m:10},{r:12,c:12,m:22},{r:12,c:16,m:36}];
+let lv=0,R,C,M,grid,opened,flagged,firstClick,over,sec,timer=null,flagMode=false;
+const boardEl=document.getElementById('board'),msgEl=document.getElementById('msg');
+
+function bestKey(){return 'mine_best_'+lv;}
+function showBest(){let b=null;try{b=localStorage.getItem(bestKey());}catch(e){}document.getElementById('bestTime').textContent=b?b+'s':'--';}
+function init(){
+  clearInterval(timer);
+  ({r:R,c:C,m:M}=LVS[lv]);
+  grid=Array.from({length:R},()=>Array(C).fill(0));
+  opened=Array.from({length:R},()=>Array(C).fill(false));
+  flagged=Array.from({length:R},()=>Array(C).fill(false));
+  firstClick=true;over=false;sec=0;
+  document.getElementById('sec').textContent=0;
+  document.getElementById('minesLeft').textContent=M;
+  msgEl.textContent='首击必安全 · 左键翻开 / 右键插旗';
+  showBest();render();
+}
+function placeMines(sr,sc){
+  let placed=0;
+  while(placed<M){
+    const r=Math.floor(Math.random()*R),c=Math.floor(Math.random()*C);
+    if(grid[r][c]===-1||(Math.abs(r-sr)<=1&&Math.abs(c-sc)<=1))continue;
+    grid[r][c]=-1;placed++;
+  }
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    if(grid[r][c]===-1)continue;
+    let cnt=0;
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+      const nr=r+dr,nc=c+dc;
+      if(nr>=0&&nr<R&&nc>=0&&nc<C&&grid[nr][nc]===-1)cnt++;
+    }
+    grid[r][c]=cnt;
+  }
+}
+function reveal(r,c){
+  if(over||flagged[r][c]||opened[r][c])return;
+  if(firstClick){firstClick=false;placeMines(r,c);timer=setInterval(()=>{sec++;document.getElementById('sec').textContent=sec;},1000);}
+  opened[r][c]=true;
+  if(grid[r][c]===-1){
+    over=true;clearInterval(timer);
+    for(let i=0;i<R;i++)for(let j=0;j<C;j++)if(grid[i][j]===-1)opened[i][j]=true;
+    msgEl.textContent='💥 踩到地雷了！点击重开再来一局';
+    if(window.DongGame)DongGame.play('lose');
+    render();return;
+  }
+  if(grid[r][c]===0){
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+      const nr=r+dr,nc=c+dc;
+      if(nr>=0&&nr<R&&nc>=0&&nc<C&&!opened[nr][nc])reveal(nr,nc);
+    }
+  }
+  if(window.DongGame)DongGame.play('move');
+  checkWin();render();
+}
+function toggleFlag(r,c){
+  if(over||opened[r][c])return;
+  flagged[r][c]=!flagged[r][c];
+  const used=flagged.flat().filter(Boolean).length;
+  document.getElementById('minesLeft').textContent=M-used;
+  if(window.DongGame)DongGame.play('flag');
+  render();
+}
+function checkWin(){
+  let safeOpen=0;
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(opened[r][c]&&grid[r][c]!==-1)safeOpen++;
+  if(safeOpen===R*C-M){
+    over=true;clearInterval(timer);
+    msgEl.textContent='🎉 扫雷成功！用时 '+sec+' 秒';
+    try{const prev=parseInt(localStorage.getItem(bestKey())||'99999');if(sec<prev)localStorage.setItem(bestKey(),sec);}catch(e){}
+    showBest();
+    if(window.DongGame){DongGame.play('win');DongGame.recordWin('minesweeper');DongGame.updateBest('minesweeper',sec,'min');}
+  }
+}
+function render(){
+  boardEl.style.gridTemplateColumns=`repeat(${C},30px)`;
+  boardEl.innerHTML='';
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    const d=document.createElement('div');
+    d.className='cell'+(opened[r][c]?' open':'')+(opened[r][c]&&grid[r][c]===-1?' mine':'');
+    if(opened[r][c]){
+      if(grid[r][c]===-1)d.textContent='💣';
+      else if(grid[r][c]>0){d.textContent=grid[r][c];d.classList.add('n'+grid[r][c]);}
+    } else if(flagged[r][c])d.textContent='🚩';
+    d.addEventListener('click',()=>flagMode?toggleFlag(r,c):reveal(r,c));
+    d.addEventListener('contextmenu',e=>{e.preventDefault();toggleFlag(r,c);});
+    boardEl.appendChild(d);
+  }
+}
+document.querySelectorAll('[data-lv]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('[data-lv]').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');lv=parseInt(b.dataset.lv,10);init();
+}));
+document.getElementById('flagModeBtn').addEventListener('click',function(){
+  flagMode=!flagMode;this.classList.toggle('active',flagMode);this.textContent='🚩 插旗模式：'+(flagMode?'开':'关');
+});
+document.getElementById('resetBtn').addEventListener('click',init);
+window.addEventListener('load',()=>{if(window.DongGame)DongGame.enhanceNav('minesweeper');init();});
+</script>
+</body>
+</html>
