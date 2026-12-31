@@ -4,10 +4,99 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="itdonghaha 的水墨古风个人博客、个人知识库与在线小游戏雅集 · donghaha.online">
+  <meta name="theme-color" content="#f4efe6" id="themeColorMeta">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="墨韵小筑 · itdonghaha 个人博客与知识库">
+  <meta property="og:description" content="一纸宣素，记下代码耕耘、AI 排坑沉淀、动漫数据可视化与日常折腾 · donghaha.online">
+  <meta property="og:url" content="https://donghaha.online">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23a93429'/%3E%3Crect x='5' y='5' width='54' height='54' rx='6' fill='none' stroke='%23fdfaf5' stroke-opacity='0.45' stroke-width='2.5'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Songti SC,STSong,SimSun,serif' font-size='36' font-weight='700' fill='%23fdfaf5'%3E%E5%86%AC%3C/text%3E%3C/svg%3E">
   <title>墨韵小筑 · itdonghaha 个人博客与知识库</title>
+  <script>
+    (function () {
+      var d = document.documentElement;
+      try {
+        var saved = localStorage.getItem('donghaha_ink_theme');
+        if (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          saved = 'dark';
+        }
+        var theme = saved === 'dark' ? 'dark' : 'light';
+        d.setAttribute('data-theme', theme);
+        var meta = document.getElementById('themeColorMeta');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#141618' : '#f4efe6');
+      } catch (e) {}
+
+      try {
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var hash = window.location.hash || '';
+        var deepLink = hash.indexOf('#post=') === 0 || hash.indexOf('#kb=') === 0;
+        var seen = sessionStorage.getItem('donghaha_intro_seen') === '1';
+        if (!reduced && !deepLink && !seen) {
+          d.classList.add('intro-active');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
+  <noscript><style>.ink-intro { display: none !important; }</style></noscript>
 </head>
 <body>
+  <!-- Xuan-Paper Split-Curtain Opening Intro (展卷入筑) -->
+  <div class="ink-intro" id="inkIntro" role="dialog" aria-modal="true" aria-label="墨韵小筑开场展卷">
+    <div class="intro-leaf intro-leaf-left" aria-hidden="true">
+      <svg class="intro-bamboo intro-bamboo-tl" viewBox="0 0 260 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M22 -10 C42 52, 68 118, 108 192 C122 218, 134 242, 146 268" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/>
+        <path d="M62 84 C98 76, 136 82, 174 102" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity="0.38"/>
+        <path d="M40 36 C78 24, 118 22, 152 34" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.32"/>
+        <path d="M90 156 C62 174, 34 196, 14 222" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.35"/>
+        <path d="M116 84 C146 72, 184 74, 212 92 C180 95, 146 94, 116 84 Z" fill="currentColor" opacity="0.28"/>
+        <path d="M102 86 C126 102, 158 118, 194 128 C156 122, 122 108, 102 86 Z" fill="currentColor" opacity="0.22"/>
+        <path d="M84 32 C118 16, 158 14, 196 26 C158 34, 120 36, 84 32 Z" fill="currentColor" opacity="0.24"/>
+        <path d="M62 42 C92 48, 126 60, 152 76 C118 70, 86 58, 62 42 Z" fill="currentColor" opacity="0.18"/>
+        <path d="M76 164 C52 176, 26 196, 6 220 C36 206, 62 188, 76 164 Z" fill="currentColor" opacity="0.24"/>
+        <path d="M104 186 C132 192, 162 206, 186 224 C154 218, 126 206, 104 186 Z" fill="currentColor" opacity="0.20"/>
+        <path d="M96 192 C86 222, 82 248, 86 274 C98 248, 104 220, 96 192 Z" fill="currentColor" opacity="0.18"/>
+      </svg>
+      <div class="intro-mist intro-mist-left"></div>
+    </div>
+    <div class="intro-leaf intro-leaf-right" aria-hidden="true">
+      <svg class="intro-mountain intro-mountain-br" viewBox="0 0 360 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M24 220 C76 172, 118 136, 156 142 C192 148, 224 92, 264 74 C296 60, 324 94, 360 120 L360 220 Z" fill="currentColor" opacity="0.14"/>
+        <path d="M92 220 C148 184, 198 158, 242 162 C282 166, 318 132, 360 144 L360 220 Z" fill="currentColor" opacity="0.20"/>
+        <path d="M0 198 C66 190, 128 194, 192 202 C252 210, 310 200, 360 196" stroke="currentColor" stroke-width="1" opacity="0.24"/>
+      </svg>
+      <div class="intro-mist intro-mist-right"></div>
+    </div>
+
+    <div class="intro-stage">
+      <div class="intro-axis" aria-hidden="true"></div>
+      <div class="intro-brand-lockup">
+        <div class="intro-calligraphy" aria-label="墨韵小筑">
+          <span style="--i:0">墨</span>
+          <span style="--i:1">韵</span>
+          <span style="--i:2">小</span>
+          <span style="--i:3">筑</span>
+        </div>
+        <div class="intro-seal" aria-hidden="true">
+          <span>冬哈</span>
+          <i class="intro-seal-ripple"></i>
+        </div>
+      </div>
+      <p class="intro-poetic" id="introPoetic">竹影清风 · 展卷候君</p>
+      <div class="intro-progress" aria-hidden="true">
+        <div class="intro-progress-fill" id="introProgressFill"></div>
+      </div>
+      <span class="intro-domain">DONGHAHA.ONLINE</span>
+    </div>
+
+    <button class="intro-skip" id="introSkipBtn" type="button">跳过展卷 · Esc</button>
+  </div>
+
+  <!-- Top Reading Progress Line -->
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- Subtle Ambient Ink Bamboo Leaves Canvas -->
+  <canvas class="ink-canvas" id="inkCanvas" aria-hidden="true"></canvas>
+
   <header class="topbar">
     <div class="container topbar-inner">
       <a class="brand" href="#top">
@@ -24,6 +113,11 @@
         <a class="nav-link" href="#projects">造物录</a>
       </nav>
       <div class="nav-actions">
+        <button class="btn btn-icon-label" id="cmdOpenBtn" type="button" title="全局寻墨检索 (Ctrl/⌘ + K)">
+          <span>寻墨</span>
+          <kbd class="kbd-hint">⌘K</kbd>
+        </button>
+        <button class="btn btn-archive" id="archiveOpenBtn" type="button" title="时光卷轴归档与书签夹">卷轴</button>
         <button class="btn" id="themeBtn" type="button">🌙 松烟夜读</button>
       </div>
     </div>
@@ -58,7 +152,16 @@
               <div class="author-sub">代码匠人 · 二次元 · 独立游戏探索中</div>
             </div>
           </div>
-          <div class="author-quote">「写几行清净代码，存几卷排坑笔记，闲来落子两三盘。」</div>
+          <div class="author-quote" id="dailySlipBox">
+            <p class="slip-text" id="dailySlipText">「写几行清净代码，存几卷排坑笔记，闲来落子两三盘。」</p>
+            <div class="slip-foot">
+              <span class="slip-label" id="dailySlipLabel">今日雅签 · 卷首</span>
+              <div class="slip-actions">
+                <button class="slip-btn" id="nextSlipBtn" type="button" title="再抽一签">换一签</button>
+                <button class="slip-btn" id="copySlipBtn" type="button" title="复制雅句">拓印</button>
+              </div>
+            </div>
+          </div>
           <div class="ink-stats">
             <div class="ink-stat"><strong id="postCountStat">4</strong><span>文墨篇目</span></div>
             <div class="ink-stat"><strong id="kbCountStat">0</strong><span>知识沉淀</span></div>
@@ -78,7 +181,7 @@
           <span class="sec-seal">文</span>
           <div>
             <h2 class="sec-title">文墨随笔</h2>
-            <p class="sec-sub">技术复盘、游戏打磨与日常折腾笔记，支持分类筛选与全文检索</p>
+            <p class="sec-sub">技术复盘、游戏打磨与日常折腾笔记，支持分类筛选、标签点击与全文检索</p>
           </div>
         </div>
       </div>
@@ -89,8 +192,9 @@
           <button class="tab" data-cat="游戏制作" type="button">游戏制作</button>
           <button class="tab" data-cat="折腾日记" type="button">折腾日记</button>
         </div>
-        <input class="search-input" id="blogSearch" type="search" placeholder="寻觅篇名、摘要或标签...">
+        <input class="search-input" id="blogSearch" type="search" placeholder="寻觅篇名、正文、摘要或标签...">
       </div>
+      <div class="filter-bar" id="blogFilterBar" hidden></div>
       <div class="blog-grid" id="blogGrid"></div>
     </section>
 
@@ -111,6 +215,7 @@
         </div>
         <input class="search-input" id="kbSearch" type="search" placeholder="检索知识库笔记、命令或标签...">
       </div>
+      <div class="filter-bar" id="kbFilterBar" hidden></div>
       <div class="kb-grid" id="kbGrid"></div>
     </section>
 
@@ -169,10 +274,51 @@
   </main>
 
   <footer>
-    <div class="container">
+    <div class="container footer-inner">
       <p>© 2026 itdonghaha · <strong>donghaha.online</strong> · 宣纸水墨版 · 彩蛋暗语：↑↑↓↓←→←→BA</p>
+      <div class="footer-links">
+        <button class="footer-link-btn" id="footerReplayIntroBtn" type="button">重览开场展卷</button>
+        <span aria-hidden="true">·</span>
+        <button class="footer-link-btn" id="footerArchiveBtn" type="button">时光卷轴</button>
+        <span aria-hidden="true">·</span>
+        <button class="footer-link-btn" id="footerCmdBtn" type="button">寻墨检索 (⌘K)</button>
+      </div>
     </div>
   </footer>
+
+  <!-- Floating Ink Utility Dock (墨韵雅具) -->
+  <div class="ink-dock" id="inkDock" aria-label="快捷工具">
+    <div class="dock-items" id="dockItems">
+      <button class="dock-btn" id="dockCmdBtn" type="button" title="寻墨全局检索 (Ctrl/⌘ + K)" aria-label="寻墨全局检索">
+        <span class="dock-glyph">寻</span>
+        <span class="dock-tip">寻墨 ⌘K</span>
+      </button>
+      <button class="dock-btn" id="dockArchiveBtn" type="button" title="时光卷轴与书签夹" aria-label="时光卷轴与书签夹">
+        <span class="dock-glyph">卷</span>
+        <span class="dock-badge" id="dockBookmarkBadge" hidden></span>
+        <span class="dock-tip">卷轴与墨签</span>
+      </button>
+      <button class="dock-btn" id="dockBambooBtn" type="button" title="开关清风竹影飘叶" aria-label="开关清风竹影飘叶" aria-pressed="true">
+        <span class="dock-glyph">竹</span>
+        <span class="dock-tip">清风竹影</span>
+      </button>
+      <button class="dock-btn" id="dockIntroBtn" type="button" title="重览开场展卷动画" aria-label="重览开场展卷动画">
+        <span class="dock-glyph">印</span>
+        <span class="dock-tip">重览展卷</span>
+      </button>
+    </div>
+    <button class="dock-btn dock-toggle-btn" id="dockToggleBtn" type="button" title="展开快捷雅具" aria-label="展开快捷雅具" aria-expanded="false">
+      <span class="dock-glyph">雅</span>
+    </button>
+    <button class="dock-btn dock-top-btn" id="backToTopBtn" type="button" title="返回卷首" aria-label="返回卷首">
+      <svg class="dock-ring" viewBox="0 0 40 40" aria-hidden="true">
+        <circle class="dock-ring-bg" cx="20" cy="20" r="18"></circle>
+        <circle class="dock-ring-fg" id="topRingFg" cx="20" cy="20" r="18"></circle>
+      </svg>
+      <span class="dock-glyph">↑</span>
+      <span class="dock-tip">返回卷首</span>
+    </button>
+  </div>
 
   <!-- Mobile Bottom Navigation -->
   <nav class="mobile-nav" aria-label="移动端导航">
@@ -196,23 +342,82 @@
 
   <!-- Article / Knowledge Reader Modal -->
   <div class="modal-backdrop" id="readerModal" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
-    <div class="modal">
+    <div class="modal" id="readerDialog">
       <div class="modal-head">
         <div class="modal-title-wrap">
           <h2 id="readerTitle"></h2>
           <div id="readerMeta" class="modal-meta"></div>
         </div>
         <div class="modal-tools">
+          <div class="font-size-group" role="group" aria-label="阅读字号">
+            <button class="font-btn" data-font="sm" type="button" title="较小字号">小</button>
+            <button class="font-btn active" data-font="md" type="button" title="标准字号">中</button>
+            <button class="font-btn" data-font="lg" type="button" title="较大字号">大</button>
+          </div>
+          <button class="btn btn-sm" id="tocToggleBtn" type="button" hidden>卷目</button>
+          <button class="btn btn-sm" id="bookmarkBtn" type="button" aria-pressed="false">☆ 墨签</button>
           <button class="btn btn-sm" id="copyLinkBtn" type="button">复制链接</button>
           <a class="btn btn-sm" id="sourceLinkBtn" href="#" target="_blank" rel="noopener noreferrer" hidden>查看源码 ↗</a>
           <button class="close-btn" id="closeReaderBtn" type="button" aria-label="关闭阅读窗口">×</button>
         </div>
+        <div class="reader-progress" aria-hidden="true">
+          <div class="reader-progress-bar" id="readerProgressBar"></div>
+        </div>
       </div>
-      <div class="article-body" id="readerBody"></div>
+
+      <div class="reader-layout" id="readerLayout">
+        <div class="reader-main">
+          <div class="reader-mobile-toc" id="readerMobileToc" hidden></div>
+          <div class="article-body" id="readerBody"></div>
+          <div class="reader-tags" id="readerTags"></div>
+          <nav class="reader-nav" id="readerNav" aria-label="上下篇目切换"></nav>
+        </div>
+        <aside class="reader-toc" id="readerToc" aria-label="文章目录" hidden>
+          <div class="reader-toc-title">卷目导览</div>
+          <ol class="reader-toc-list" id="readerTocList"></ol>
+        </aside>
+      </div>
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <!-- Global Command Palette (寻墨 · ⌘K) -->
+  <div class="modal-backdrop" id="cmdModal" role="dialog" aria-modal="true" aria-label="寻墨全局检索">
+    <div class="cmd-dialog">
+      <div class="cmd-head">
+        <span class="cmd-seal" aria-hidden="true">寻</span>
+        <input class="cmd-input" id="cmdInput" type="search" autocomplete="off" placeholder="寻觅随笔、藏书阁笔记、造物或快捷指令...">
+        <kbd class="kbd-hint">ESC</kbd>
+      </div>
+      <div class="cmd-results" id="cmdResults" role="listbox"></div>
+      <div class="cmd-foot">
+        <span>↑↓ 择项 · ↵ 展卷 · Esc 掩卷</span>
+        <span id="cmdCount"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chronological Archive, Bookmarks & Tags Drawer (时光卷轴) -->
+  <div class="modal-backdrop" id="archiveModal" role="dialog" aria-modal="true" aria-labelledby="archiveTitle">
+    <div class="modal archive-dialog">
+      <div class="modal-head">
+        <div class="modal-title-wrap">
+          <h2 id="archiveTitle">时光卷轴 · 全站归档</h2>
+          <div id="archiveSummary" class="modal-meta"></div>
+        </div>
+        <div class="modal-tools">
+          <div class="tabs archive-tabs" id="archiveTabs">
+            <button class="tab active" data-archive-tab="timeline" type="button">时间脉络</button>
+            <button class="tab" data-archive-tab="bookmarks" type="button">我的墨签</button>
+            <button class="tab" data-archive-tab="tags" type="button">词云索引</button>
+          </div>
+          <button class="close-btn" id="closeArchiveBtn" type="button" aria-label="关闭归档窗口">×</button>
+        </div>
+      </div>
+      <div class="archive-body" id="archiveBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="posts/posts.js"></script>
   <script src="knowledge/knowledge.js"></script>
   <script src="script.js"></script>
