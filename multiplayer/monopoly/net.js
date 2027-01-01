@@ -64,14 +64,139 @@ window.MonopolyNet = (function () {
     let roomCode = '';
     let hostConn = null;
     const guestConns = new Map(); // peerId -> DataConnection
+    const guestOpened = new Set();
+    const guestLastSeen = new Map(); // peerId -> timestamp
+    let hostLastSeen = 0;
+    let hostDisconnectNotified = false;
     let connectTimer = null;
+    let heartbeatTimer = null;
+    let unloadBound = false;
+
+    function notifyHostDisconnect() {
+      if (hostDisconnectNotified) return;
+      hostDisconnectNotified = true;
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+      if (cb.onHostDisconnect) cb.onHostDisconnect();
+    }
+
+    function handleGuestGone(peerId) {
+      guestOpened.delete(peerId);
+      guestLastSeen.delete(peerId);
+      if (guestConns.delete(peerId)) {
+        if (cb.onGuestDisconnect) cb.onGuestDisconnect(peerId);
+      }
+    }
+
+    function sendGracefulLeave() {
+      if (role === 'guest' && hostConn && hostConn.open) {
+        try { hostConn.send({ type: '__leave' }); } catch (e) {}
+        try { hostConn.close(); } catch (e) {}
+      } else if (role === 'host') {
+        guestConns.forEach((conn) => {
+          if (conn.open) {
+            try { conn.send({ type: '__leave' }); } catch (e) {}
+          }
+          try { conn.close(); } catch (e) {}
+        });
+      }
+    }
+
+    function onPageUnload() {
+      sendGracefulLeave();
+    }
+
+    function bindUnload() {
+      if (unloadBound || typeof window === 'undefined') return;
+      unloadBound = true;
+      window.addEventListener('pagehide', onPageUnload);
+      window.addEventListener('beforeunload', onPageUnload);
+    }
+
+    function unbindUnload() {
+      if (!unloadBound || typeof window === 'undefined') return;
+      unloadBound = false;
+      window.removeEventListener('pagehide', onPageUnload);
+      window.removeEventListener('beforeunload', onPageUnload);
+    }
+
+    function startHeartbeat() {
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = setInterval(() => {
+        const now = Date.now();
+        if (role === 'host') {
+          guestConns.forEach((conn, peerId) => {
+            const pcState = conn.peerConnection && conn.peerConnection.iceConnectionState;
+            if (pcState === 'failed' || pcState === 'closed') {
+              handleGuestGone(peerId);
+              return;
+            }
+            const last = guestLastSeen.get(peerId) || now;
+            if (now - last > 8500) {
+              try { conn.close(); } catch (e) {}
+              handleGuestGone(peerId);
+              return;
+            }
+            if (conn.open) {
+              try { conn.send({ type: '__ping', t: now }); } catch (e) {}
+            }
+          });
+        } else if (role === 'guest' && hostConn) {
+          const pcState = hostConn.peerConnection && hostConn.peerConnection.iceConnectionState;
+          if (pcState === 'failed' || pcState === 'closed') {
+            notifyHostDisconnect();
+            return;
+          }
+          if (hostLastSeen && now - hostLastSeen > 8500) {
+            try { hostConn.close(); } catch (e) {}
+            notifyHostDisconnect();
+            return;
+          }
+          if (hostConn.open) {
+            try { hostConn.send({ type: '__ping', t: now }); } catch (e) {}
+          }
+        }
+      }, 2500);
+    }
+
+    function attachIceWatcher(conn, onDrop) {
+      let checkTimer = null;
+      const hook = () => {
+        const pc = conn.peerConnection;
+        if (!pc || pc._monopolyWatched) return;
+        pc._monopolyWatched = true;
+        pc.addEventListener('iceconnectionstatechange', () => {
+          const st = pc.iceConnectionState;
+          if (st === 'failed' || st === 'closed') {
+            clearTimeout(checkTimer);
+            onDrop();
+          } else if (st === 'disconnected') {
+            clearTimeout(checkTimer);
+            checkTimer = setTimeout(() => {
+              if (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') {
+                onDrop();
+              }
+            }, 1800);
+          } else if (st === 'connected' || st === 'completed') {
+            clearTimeout(checkTimer);
+          }
+        });
+      };
+      hook();
+      conn.on('open', hook);
+    }
 
     function destroy() {
       clearTimeout(connectTimer);
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+      unbindUnload();
       guestConns.forEach((conn) => {
         try { conn.close(); } catch (e) {}
       });
       guestConns.clear();
+      guestOpened.clear();
+      guestLastSeen.clear();
       if (hostConn) {
         try { hostConn.close(); } catch (e) {}
         hostConn = null;
@@ -82,6 +207,8 @@ window.MonopolyNet = (function () {
       }
       role = null;
       roomCode = '';
+      hostLastSeen = 0;
+      hostDisconnectNotified = false;
     }
 
     function hostRoom(customCode) {
@@ -108,28 +235,60 @@ window.MonopolyNet = (function () {
 
         p.on('open', (id) => {
           clearTimeout(connectTimer);
+          bindUnload();
+          startHeartbeat();
           if (!settled) {
             settled = true;
             resolve({ roomCode: code, peerId: id });
           }
         });
 
+        p.on('disconnected', () => {
+          if (peer && !peer.destroyed) {
+            try { peer.reconnect(); } catch (e) {}
+          }
+        });
+
         p.on('connection', (conn) => {
-          conn.on('open', () => {
-            guestConns.set(conn.peer, conn);
-            if (cb.onGuestConnect) cb.onGuestConnect(conn.peer);
-          });
+          const peerId = conn.peer;
+          guestConns.set(peerId, conn);
+          guestLastSeen.set(peerId, Date.now());
+
+          const markOpen = () => {
+            guestConns.set(peerId, conn);
+            guestLastSeen.set(peerId, Date.now());
+            if (!guestOpened.has(peerId)) {
+              guestOpened.add(peerId);
+              if (cb.onGuestConnect) cb.onGuestConnect(peerId);
+            }
+          };
+
+          if (conn.open) markOpen();
+          conn.on('open', markOpen);
+
+          attachIceWatcher(conn, () => handleGuestGone(peerId));
+
           conn.on('data', (data) => {
-            if (cb.onMessage) cb.onMessage(data, conn.peer);
+            guestConns.set(peerId, conn);
+            guestLastSeen.set(peerId, Date.now());
+            if (data && typeof data === 'object') {
+              if (data.type === '__ping') {
+                if (conn.open) {
+                  try { conn.send({ type: '__pong', t: data.t }); } catch (e) {}
+                }
+                return;
+              }
+              if (data.type === '__pong') return;
+              if (data.type === '__leave') {
+                handleGuestGone(peerId);
+                return;
+              }
+            }
+            if (cb.onMessage) cb.onMessage(data, peerId);
           });
-          conn.on('close', () => {
-            guestConns.delete(conn.peer);
-            if (cb.onGuestDisconnect) cb.onGuestDisconnect(conn.peer);
-          });
-          conn.on('error', () => {
-            guestConns.delete(conn.peer);
-            if (cb.onGuestDisconnect) cb.onGuestDisconnect(conn.peer);
-          });
+
+          conn.on('close', () => handleGuestGone(peerId));
+          conn.on('error', () => handleGuestGone(peerId));
         });
 
         p.on('error', (err) => {
@@ -145,7 +304,10 @@ window.MonopolyNet = (function () {
             cb.onError(err);
           }
         });
-      }));
+      })).catch((err) => {
+        destroy();
+        throw err;
+      });
     }
 
     function joinRoom(rawCode) {
@@ -156,6 +318,7 @@ window.MonopolyNet = (function () {
       }
       role = 'guest';
       roomCode = code;
+      hostDisconnectNotified = false;
 
       return loadPeerJS().then((PeerCtor) => new Promise((resolve, reject) => {
         let settled = false;
@@ -179,18 +342,39 @@ window.MonopolyNet = (function () {
 
           conn.on('open', () => {
             clearTimeout(connectTimer);
+            hostLastSeen = Date.now();
+            bindUnload();
+            startHeartbeat();
             if (!settled) {
               settled = true;
               resolve({ roomCode: code, peerId: myId });
             }
           });
 
+          attachIceWatcher(conn, () => {
+            if (settled) notifyHostDisconnect();
+          });
+
           conn.on('data', (data) => {
+            hostLastSeen = Date.now();
+            if (data && typeof data === 'object') {
+              if (data.type === '__ping') {
+                if (conn.open) {
+                  try { conn.send({ type: '__pong', t: data.t }); } catch (e) {}
+                }
+                return;
+              }
+              if (data.type === '__pong') return;
+              if (data.type === '__leave') {
+                if (settled) notifyHostDisconnect();
+                return;
+              }
+            }
             if (cb.onMessage) cb.onMessage(data, conn.peer);
           });
 
           conn.on('close', () => {
-            if (settled && cb.onHostDisconnect) cb.onHostDisconnect();
+            if (settled) notifyHostDisconnect();
           });
 
           conn.on('error', (err) => {
@@ -199,8 +383,8 @@ window.MonopolyNet = (function () {
               settled = true;
               destroy();
               reject(new Error(`连接房主失败：${err?.message || '请检查房号'}`));
-            } else if (cb.onHostDisconnect) {
-              cb.onHostDisconnect();
+            } else {
+              notifyHostDisconnect();
             }
           });
         });
@@ -218,7 +402,10 @@ window.MonopolyNet = (function () {
             cb.onError(err);
           }
         });
-      }));
+      })).catch((err) => {
+        destroy();
+        throw err;
+      });
     }
 
     function broadcast(msg) {
@@ -252,6 +439,7 @@ window.MonopolyNet = (function () {
       destroy,
       getRole: () => role,
       getRoomCode: () => roomCode,
+      getConnectedPeers: () => Array.from(guestConns.keys()),
       isConnected: () => Boolean(peer && !peer.destroyed)
     };
   }

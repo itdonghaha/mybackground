@@ -26,7 +26,10 @@
         ctx = new AC();
       }
       if (ctx.state === 'suspended') {
-        try { ctx.resume(); } catch (e) {}
+        try {
+          const p = ctx.resume();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (e) {}
       }
       return ctx;
     }
@@ -91,6 +94,12 @@
   let myPeerId = null;
   let mySeatIndex = 0;
   let selectedOnlineSeal = 0;
+  let hostDisconnected = false;
+  let guestJoinedToastShown = false;
+  let connectAttemptId = 0;
+  let matchCounter = 0;
+  let activeMatchId = null;
+  let victoryModalShownForMatch = null;
 
   let lobbyRoom = {
     code: '',
@@ -103,7 +112,7 @@
   let state = null; // authoritative game state (or synced snapshot for guests)
   let lastShownCardSeq = -1;
   let activeInspectTileId = null;
-  let timers = { ai: null, roll: null, step: null };
+  let timers = { ai: null, roll: null, step: null, cardAutoClose: null };
 
   const localSeatDraft = [
     { name: '董掌柜', kind: 'human' },
@@ -163,9 +172,11 @@
     clearTimeout(timers.ai);
     clearTimeout(timers.roll);
     clearTimeout(timers.step);
+    clearTimeout(timers.cardAutoClose);
     timers.ai = null;
     timers.roll = null;
     timers.step = null;
+    timers.cardAutoClose = null;
   }
 
   function isAuthoritative() {
@@ -175,6 +186,7 @@
 
   function canLocalControlCurrentTurn() {
     if (!state || state.phase === 'GAME_OVER' || state.phase === 'MOVING') return false;
+    if (state.mode === 'online' && myRole === 'guest' && hostDisconnected) return false;
     const cur = state.players[state.currentTurn];
     if (!cur || cur.bankrupt || cur.isAI) return false;
     if (state.mode === 'local') return true;
@@ -196,11 +208,24 @@
   function hasDistrictMonopoly(ownerIdx, districtKey) {
     if (ownerIdx === null || ownerIdx === undefined) return false;
     const dist = DATA.DISTRICTS[districtKey];
-    if (!dist || !dist.tiles.length) return false;
+    if (!dist || dist.tiles.length < 2) return false;
     return dist.tiles.every((tid) => {
       const p = state.props[tid];
       return p && p.owner === ownerIdx && !p.mortgaged;
     });
+  }
+
+  function getMaxPossibleCash(playerIdx) {
+    const pl = state.players[playerIdx];
+    if (!pl) return 0;
+    let total = pl.cash;
+    Object.keys(state.props).forEach((tidStr) => {
+      const prop = state.props[tidStr];
+      if (!prop || prop.owner !== playerIdx || prop.mortgaged) return;
+      const tile = getTile(Number(tidStr));
+      if (tile) total += getMortgageValue(tile, prop);
+    });
+    return total;
   }
 
   function countOwnerByType(ownerIdx, type) {
@@ -505,8 +530,19 @@
     return `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(code)}`;
   }
 
+  function setOnlineBusy(busy) {
+    const cBtn = document.getElementById('createRoomBtn');
+    const jBtn = document.getElementById('joinRoomBtn');
+    if (cBtn) cBtn.disabled = Boolean(busy);
+    if (jBtn) jBtn.disabled = Boolean(busy);
+  }
+
   function leaveOnlineRoom(silent) {
     clearGameTimers();
+    connectAttemptId += 1;
+    setOnlineBusy(false);
+    hostDisconnected = false;
+    guestJoinedToastShown = false;
     if (session) {
       session.destroy();
       session = null;
@@ -527,31 +563,40 @@
     return {
       onGuestConnect: () => {},
       onGuestDisconnect: (peerId) => {
-        if (state && state.mode === 'online' && myRole === 'host') {
+        if (myRole !== 'host') return;
+        // Always prune disconnected guest from lobbyRoom.seats so returning to lobby never leaves ghosts
+        const lobbyIdx = lobbyRoom.seats.findIndex((s) => s.peerId === peerId);
+        let leftSeat = null;
+        if (lobbyIdx >= 0) {
+          leftSeat = lobbyRoom.seats.splice(lobbyIdx, 1)[0];
+        }
+        if (state && state.mode === 'online') {
           const p = state.players.find((x) => x.peerId === peerId);
-          if (p) {
+          if (p && p.online) {
             p.online = false;
-            addLog(`「${p.name}」暂时断线，房主可在账簿中点击「AI 托管」继续对局。`, 'event');
+            addLog(`「${p.name}」已断线，房主可在账簿中点击「AI 托管」继续对局。`, 'event');
             syncStateToGuests();
           }
-        } else if (myRole === 'host') {
-          const idx = lobbyRoom.seats.findIndex((s) => s.peerId === peerId);
-          if (idx >= 0) {
-            const left = lobbyRoom.seats.splice(idx, 1)[0];
-            lobbyRoom.chats.push({ time: nowClock(), sender: '系统', text: `${left.name} 离开了房间` });
-            broadcastLobbyState();
-          }
+        } else if (leftSeat) {
+          lobbyRoom.chats.push({ time: nowClock(), sender: '系统', text: `${leftSeat.name} 离开了房间` });
+          broadcastLobbyState();
         }
       },
       onHostDisconnect: () => {
+        hostDisconnected = true;
         showToast('与房主的连接已断开');
         if (state) {
+          state.turnPrompt = '与房主连接已断开，请返回大厅重新加入';
           addLog('与房主断开连接，对局已暂停。', 'event');
           renderAll();
         } else {
           leaveOnlineRoom(true);
           setOnlineStatus('与房主断开连接，请确认房主是否仍在房间中。', true);
         }
+      },
+      onError: (err) => {
+        const msg = err?.message || err?.type || '网络连接波动';
+        showToast(`联机提示：${msg}`);
       },
       onMessage: (msg, fromPeerId) => {
         if (!msg || typeof msg !== 'object') return;
@@ -577,7 +622,9 @@
       const existing = lobbyRoom.seats.find((s) => s.peerId === fromPeerId);
       if (!existing) {
         const cleanName = String(msg.name || '江湖客').trim().slice(0, 10) || '江湖客';
-        const sealIdx = pickUnusedSealIdx(Number(msg.sealIdx) || 1);
+        const parsedSeal = Number(msg.sealIdx);
+        const prefSeal = Number.isInteger(parsedSeal) && parsedSeal >= 0 && parsedSeal < 4 ? parsedSeal : 1;
+        const sealIdx = pickUnusedSealIdx(prefSeal);
         lobbyRoom.seats.push({
           name: cleanName,
           sealIdx,
@@ -628,13 +675,27 @@
     }
     if (msg.type === 'lobby' && msg.lobby) {
       lobbyRoom = msg.lobby;
+      setOnlineStatus('');
+      if (!guestJoinedToastShown) {
+        guestJoinedToastShown = true;
+        SFX.coin();
+        showToast(`已连入房间 ${lobbyRoom.code}`);
+      }
       renderOnlineRoomStage();
       return;
     }
     if (msg.type === 'state' && msg.state) {
+      const incomingMatchId = msg.state.matchId || null;
+      const isNewMatch = incomingMatchId !== activeMatchId || document.getElementById('gameView').hidden;
       state = msg.state;
       mySeatIndex = state.players.findIndex((p) => p.peerId === myPeerId);
-      enterGameView();
+      if (isNewMatch) {
+        activeMatchId = incomingMatchId;
+        lastShownCardSeq = -1;
+        activeInspectTileId = null;
+        victoryModalShownForMatch = null;
+        enterGameView();
+      }
       renderAll();
       return;
     }
@@ -657,9 +718,22 @@
     const startCash = Number(document.getElementById('onlineStartCash').value) || 3000;
     const maxRounds = Number(document.getElementById('onlineRuleMode').value) || 0;
 
+    if (session) {
+      session.destroy();
+      session = null;
+    }
+    hostDisconnected = false;
+    const attempt = ++connectAttemptId;
+    setOnlineBusy(true);
     setOnlineStatus('正在连接 P2P 信令节点并开辟房间…');
-    session = NET.createSession(createNetHandlers());
-    session.hostRoom().then(({ roomCode, peerId }) => {
+    const s = NET.createSession(createNetHandlers());
+    session = s;
+    s.hostRoom().then(({ roomCode, peerId }) => {
+      if (attempt !== connectAttemptId) {
+        s.destroy();
+        return;
+      }
+      setOnlineBusy(false);
       myRole = 'host';
       myPeerId = peerId;
       mySeatIndex = 0;
@@ -682,6 +756,9 @@
       SFX.coin();
       showToast(`房间 ${roomCode} 创建成功！`);
     }).catch((err) => {
+      if (attempt !== connectAttemptId) return;
+      setOnlineBusy(false);
+      session = null;
       setOnlineStatus(err.message || '建房失败，请重试', true);
     });
   }
@@ -694,17 +771,32 @@
       return;
     }
 
+    if (session) {
+      session.destroy();
+      session = null;
+    }
+    hostDisconnected = false;
+    guestJoinedToastShown = false;
+    const attempt = ++connectAttemptId;
+    setOnlineBusy(true);
     setOnlineStatus(`正在连入房间 ${code}…`);
-    session = NET.createSession(createNetHandlers());
-    session.joinRoom(code).then(({ roomCode, peerId }) => {
+    const s = NET.createSession(createNetHandlers());
+    session = s;
+    s.joinRoom(code).then(({ roomCode, peerId }) => {
+      if (attempt !== connectAttemptId) {
+        s.destroy();
+        return;
+      }
+      setOnlineBusy(false);
       myRole = 'guest';
       myPeerId = peerId;
       lobbyRoom.code = roomCode;
-      setOnlineStatus('');
-      session.sendToHost({ type: 'hello', name, sealIdx: selectedOnlineSeal });
-      SFX.coin();
-      showToast(`已连入房间 ${roomCode}`);
+      setOnlineStatus(`已连入房主，正在确认席位（${roomCode}）…`);
+      s.sendToHost({ type: 'hello', name, sealIdx: selectedOnlineSeal });
     }).catch((err) => {
+      if (attempt !== connectAttemptId) return;
+      setOnlineBusy(false);
+      session = null;
       setOnlineStatus(err.message || '入局失败', true);
     });
   }
@@ -715,16 +807,23 @@
   function startNewMatch(config) {
     clearGameTimers();
     lastShownCardSeq = -1;
+    activeInspectTileId = null;
+    hostDisconnected = false;
+    const matchId = `${Date.now()}-${++matchCounter}`;
+    activeMatchId = matchId;
+    victoryModalShownForMatch = null;
     const players = config.seats.map((seat, idx) => {
-      const pal = DATA.PLAYER_PALETTES[seat.sealIdx % 4];
+      const sealIdx = ((Number(seat.sealIdx) || 0) % 4 + 4) % 4;
+      const pal = DATA.PLAYER_PALETTES[sealIdx];
       return {
         id: idx,
         name: seat.name,
+        sealIdx,
         seal: pal.seal,
         color: pal.color,
         isAI: Boolean(seat.isAI),
         peerId: seat.peerId || null,
-        online: true,
+        online: seat.online !== false,
         cash: config.startCash,
         pos: 0,
         jailTurns: 0,
@@ -733,8 +832,10 @@
     });
 
     state = {
+      matchId,
       seq: 1,
       mode: config.mode,
+      startCash: config.startCash,
       round: 1,
       maxRounds: config.maxRounds || 0,
       pool: 200,
@@ -767,6 +868,9 @@
     document.getElementById('lobbyView').hidden = true;
     document.getElementById('gameView').hidden = false;
     document.getElementById('victoryModal').classList.remove('open');
+    document.getElementById('tileModal').classList.remove('open');
+    document.getElementById('cardModal').classList.remove('open');
+    try { window.scrollTo(0, 0); } catch (e) {}
 
     const modeMap = {
       online: `P2P 在线联机 · 房号 ${lobbyRoom.code}`,
@@ -782,12 +886,17 @@
 
   function exitGameViewToLobby() {
     clearGameTimers();
+    lastShownCardSeq = -1;
+    activeInspectTileId = null;
+    activeMatchId = null;
+    victoryModalShownForMatch = null;
     document.getElementById('victoryModal').classList.remove('open');
     document.getElementById('tileModal').classList.remove('open');
     document.getElementById('cardModal').classList.remove('open');
     document.getElementById('gameView').hidden = true;
     document.getElementById('lobbyView').hidden = false;
     document.getElementById('topbarModeLabel').textContent = '水墨大富翁 · P2P 联机版';
+    try { window.scrollTo(0, 0); } catch (e) {}
   }
 
   /* ------------------------------------------------------------------------
@@ -796,12 +905,19 @@
   function dispatchAction(action, payload) {
     if (!state) return;
     if (state.mode === 'online' && myRole === 'guest') {
+      if (hostDisconnected) return;
       if (session) session.sendToHost({ type: 'action', action, payload });
       return;
     }
-    const actorIdx = (action === 'chat' || action === 'emote')
-      ? (state.mode === 'online' ? mySeatIndex : state.currentTurn)
-      : state.currentTurn;
+    const actorIdx = state.mode === 'online'
+      ? mySeatIndex
+      : state.mode === 'ai'
+        ? 0
+        : state.currentTurn;
+    if (state.mode === 'local' && action !== 'chat' && action !== 'emote') {
+      const actor = state.players[actorIdx];
+      if (!actor || actor.isAI) return;
+    }
     handlePlayerAction(actorIdx, action, payload);
   }
 
@@ -828,8 +944,9 @@
     }
 
     if (action === 'takeoverAI' && state.mode === 'online' && myRole === 'host') {
+      if (actorIdx !== 0 || state.players[0]?.peerId !== 'host') return;
       const target = state.players[Number(payload?.seatIdx)];
-      if (target && !target.isAI && !target.bankrupt) {
+      if (target && target.id !== 0 && !target.isAI && !target.bankrupt) {
         target.isAI = true;
         target.online = true;
         addLog(`房主已将「${target.name}」交由 AI 商贾托管。`, 'event');
@@ -907,6 +1024,13 @@
       player.cash += gain;
       addLog(`${player.name} 抵押「${tile.name}」筹得现银 +${gain} 两。`);
       broadcastEvent({ sound: 'coin', floatText: `抵押筹银 +${gain} 两`, floatKind: 'gain' });
+      if (state.phase === 'DEBT' && state.pendingDebt) {
+        if (player.cash >= state.pendingDebt.amount) {
+          state.turnPrompt = `${player.name} 已筹足现银，请点击「支付 ${state.pendingDebt.amount} 两」清偿`;
+        } else if (getMaxPossibleCash(player.id) < state.pendingDebt.amount) {
+          state.turnPrompt = `${player.name} 现银与可抵押产业均不足以清偿 ${state.pendingDebt.amount} 两，请宣告破产`;
+        }
+      }
       syncStateToGuests();
       return;
     }
@@ -937,12 +1061,15 @@
       if (player.cash >= state.pendingDebt.amount) {
         settleDebt(player, state.pendingDebt);
       } else {
+        state.turnPrompt = `${player.name} 已无更多可抵押产业，仍不足 ${state.pendingDebt.amount} 两，仅可宣告破产`;
+        broadcastEvent({ sound: 'pay', floatText: '资产仍不足，须宣告破产', floatKind: 'loss' });
         syncStateToGuests();
       }
       return;
     }
 
     if (action === 'bankrupt' && state.phase === 'DEBT' && state.pendingDebt) {
+      if (player.cash >= state.pendingDebt.amount) return;
       declareBankruptcy(player, state.pendingDebt);
       return;
     }
@@ -979,7 +1106,7 @@
         } else {
           player.jailTurns -= 1;
           if (player.jailTurns === 0) {
-            const bail = Math.min(player.cash, 100);
+            const bail = Math.min(Math.max(0, player.cash), 100);
             player.cash -= bail;
             state.pool += bail;
             addLog(`${player.name} 掷出 [${d1}+${d2}]，禁足期满缴 ${bail} 两后出狱前行 ${sum} 步。`, 'event');
@@ -1144,14 +1271,23 @@
   }
 
   function drawFateCard(player, diceSum) {
-    const card = DATA.FATE_CARDS[Math.floor(Math.random() * DATA.FATE_CARDS.length)];
+    const cards = DATA.FATE_CARDS || [];
+    if (!cards.length) {
+      finishAfterLanding(player);
+      return;
+    }
+    const card = cards[Math.floor(Math.random() * cards.length)];
     const isNeg = ['tax', 'payAll', 'repair', 'jail'].includes(card.kind) || (card.kind === 'moveRel' && card.delta < 0);
+    const isMoveCard = card.kind === 'moveTo' || card.kind === 'moveRel';
     state.pendingCard = {
       id: card.id,
       title: card.title,
       text: card.text,
       effect: card.effect,
       isNeg,
+      isMoveCard,
+      actorId: player.id,
+      actorIsAI: Boolean(player.isAI),
       playerName: player.name,
       seq: state.seq + 1
     };
@@ -1160,7 +1296,13 @@
 
     if (card.kind === 'cash') {
       player.cash += card.value;
-      broadcastEvent({ sound: 'coin', floatText: `${card.title} +${card.value} 两`, floatKind: 'gain' });
+      if (card.extraRoll) {
+        state.hasExtraRoll = true;
+      }
+      const msg = card.extraRoll
+        ? `${card.title} +${card.value} 两 · 再掷一次`
+        : `${card.title} +${card.value} 两`;
+      broadcastEvent({ sound: 'coin', floatText: msg, floatKind: 'gain' });
       finishAfterLanding(player);
       return;
     }
@@ -1169,7 +1311,7 @@
       let total = 0;
       state.players.forEach((other) => {
         if (other.id === player.id || other.bankrupt) return;
-        const paid = Math.min(other.cash, card.value);
+        const paid = Math.min(Math.max(0, other.cash), card.value);
         other.cash -= paid;
         total += paid;
       });
@@ -1188,7 +1330,10 @@
         broadcastEvent({ sound: 'pay', floatText: `雅宴赠银 -${total} 两`, floatKind: 'loss' });
         finishAfterLanding(player);
       } else {
-        chargePlayer(player, total, null, `支付【${card.title}】雅宴茶资`);
+        chargePlayer(player, total, null, `支付【${card.title}】雅宴茶资`, {
+          creditorMode: 'allOthers',
+          perOther: card.value
+        });
       }
       return;
     }
@@ -1224,12 +1369,15 @@
         if (card.target === 0 && card.collectStart) {
           player.cash += 300;
           broadcastEvent({ sound: 'coin', floatText: '俸禄 +300 两', floatKind: 'gain' });
+          resolveLanding(player, getTile(0), diceSum);
+        } else {
+          finishAfterLanding(player);
         }
-        finishAfterLanding(player);
       } else {
         state.phase = 'MOVING';
         syncStateToGuests();
-        timers.step = setTimeout(() => animateSteps(player, steps, diceSum, Boolean(card.collectStart)), 420);
+        const delay = player.isAI ? 420 : 1050;
+        timers.step = setTimeout(() => animateSteps(player, steps, diceSum, Boolean(card.collectStart)), delay);
       }
       return;
     }
@@ -1237,11 +1385,12 @@
     if (card.kind === 'moveRel') {
       state.phase = 'MOVING';
       syncStateToGuests();
-      timers.step = setTimeout(() => animateSteps(player, card.delta, diceSum, card.delta > 0), 420);
+      const delay = player.isAI ? 420 : 1050;
+      timers.step = setTimeout(() => animateSteps(player, card.delta, diceSum, card.delta > 0), delay);
     }
   }
 
-  function chargePlayer(player, amount, creditorIdx, reason) {
+  function chargePlayer(player, amount, creditorIdx, reason, extraOpts) {
     if (amount <= 0) {
       finishAfterLanding(player);
       return;
@@ -1258,8 +1407,17 @@
       finishAfterLanding(player);
     } else {
       state.phase = 'DEBT';
-      state.pendingDebt = { amount, creditorIndex: creditorIdx, reason };
-      state.turnPrompt = `${player.name} 需${reason} ${amount} 两，当前现银不足，请抵押筹银`;
+      state.pendingDebt = {
+        amount,
+        creditorIndex: creditorIdx,
+        creditorMode: extraOpts?.creditorMode || null,
+        perOther: extraOpts?.perOther || 0,
+        reason
+      };
+      const canCover = getMaxPossibleCash(player.id) >= amount;
+      state.turnPrompt = canCover
+        ? `${player.name} 需${reason} ${amount} 两，当前现银不足，请抵押筹银`
+        : `${player.name} 需${reason} ${amount} 两，现银与可抵押产业均不足，仅可宣告破产`;
       addLog(`${player.name} 现银不足，须筹银 ${amount} 两以${reason}！`, 'event');
       broadcastEvent({ sound: 'pay', floatText: `需筹银 ${amount} 两`, floatKind: 'loss' });
       syncStateToGuests();
@@ -1268,7 +1426,18 @@
 
   function settleDebt(player, debt) {
     player.cash -= debt.amount;
-    if (debt.creditorIndex !== null && debt.creditorIndex !== undefined) {
+    if (debt.creditorMode === 'allOthers') {
+      const others = state.players.filter((o) => o.id !== player.id && !o.bankrupt);
+      let paidOut = 0;
+      others.forEach((o) => {
+        const share = debt.perOther || Math.floor(debt.amount / Math.max(1, others.length));
+        o.cash += share;
+        paidOut += share;
+      });
+      if (debt.amount > paidOut) {
+        state.pool += (debt.amount - paidOut);
+      }
+    } else if (debt.creditorIndex !== null && debt.creditorIndex !== undefined && state.players[debt.creditorIndex]) {
       state.players[debt.creditorIndex].cash += debt.amount;
     } else {
       state.pool += debt.amount;
@@ -1296,10 +1465,21 @@
   }
 
   function declareBankruptcy(player, debt) {
+    // Liquidate any remaining unmortgaged assets into creditor payout consistently for both human & AI
+    mortgageUntilCovered(player, debt ? debt.amount : Infinity);
     const leftover = Math.max(0, player.cash);
     player.cash = 0;
     player.bankrupt = true;
-    if (debt && debt.creditorIndex !== null && debt.creditorIndex !== undefined && state.players[debt.creditorIndex]) {
+    if (debt && debt.creditorMode === 'allOthers') {
+      const others = state.players.filter((o) => o.id !== player.id && !o.bankrupt);
+      if (others.length > 0) {
+        const share = Math.floor(leftover / others.length);
+        others.forEach((o) => { o.cash += share; });
+        state.pool += (leftover - share * others.length);
+      } else {
+        state.pool += leftover;
+      }
+    } else if (debt && debt.creditorIndex !== null && debt.creditorIndex !== undefined && state.players[debt.creditorIndex]) {
       state.players[debt.creditorIndex].cash += leftover;
     } else {
       state.pool += leftover;
@@ -1330,7 +1510,7 @@
     if (state.hasExtraRoll && player.jailTurns === 0) {
       state.hasExtraRoll = false;
       state.phase = 'ROLL';
-      state.turnPrompt = `${player.name} 喜得双骰气运，请再掷一次！`;
+      state.turnPrompt = `${player.name} 喜得额外气运，请再掷一次！`;
       syncStateToGuests();
       return;
     }
@@ -1352,6 +1532,11 @@
       tries++;
     }
 
+    if (state.players[nextIdx].bankrupt) {
+      finishGame('商战结业');
+      return;
+    }
+
     if (wrapped) {
       state.round += 1;
       if (state.maxRounds > 0 && state.round > state.maxRounds) {
@@ -1366,6 +1551,7 @@
     state.hasExtraRoll = false;
     state.pendingDecision = null;
     state.pendingDebt = null;
+    state.pendingCard = null;
     const nextP = state.players[nextIdx];
     state.turnPrompt = nextP.jailTurns > 0
       ? `${nextP.name} 正在大理寺禁足（余 ${nextP.jailTurns} 回合），可保释或掷双骰`
@@ -1420,8 +1606,11 @@
         const tile = getTile(dec.tileId);
         const reserve = dec.type === 'buy' ? 180 : 320;
         const dist = DATA.DISTRICTS[tile?.district];
-        const almostMonopoly = dist && dist.tiles.some((tid) => state.props[tid]?.owner === cur.id);
-        const shouldAct = cur.cash - dec.cost >= reserve || (almostMonopoly && cur.cash - dec.cost >= 80);
+        const almostMonopoly = dec.type === 'buy'
+          ? Boolean(dist && dist.tiles.length >= 2 && dist.tiles.some((tid) => tid !== tile.id && state.props[tid]?.owner === cur.id))
+          : Boolean(dist && hasDistrictMonopoly(cur.id, tile.district));
+        const minReserve = dec.type === 'buy' ? 80 : 200;
+        const shouldAct = cur.cash - dec.cost >= reserve || (almostMonopoly && cur.cash - dec.cost >= minReserve);
         handlePlayerAction(cur.id, shouldAct ? dec.type : 'skip');
         return;
       }
@@ -1579,6 +1768,14 @@
       return;
     }
 
+    if (state.mode === 'online' && myRole === 'guest' && hostDisconnected) {
+      bar.innerHTML = '<button class="btn btn-vermilion" id="disconnectBackLobbyBtn" type="button">连接已断开 · 返回大厅</button>';
+      document.getElementById('disconnectBackLobbyBtn')?.addEventListener('click', () => {
+        document.getElementById('backLobbyBtn')?.click();
+      });
+      return;
+    }
+
     if (!canLocalControlCurrentTurn()) {
       const msg = cur?.isAI
         ? `${cur.name}（AI 商贾）正在思量行商…`
@@ -1616,10 +1813,11 @@
       const d = state.pendingDebt;
       const canPay = cur.cash >= d.amount;
       const hasMortgageable = Object.values(state.props).some((p) => p && p.owner === cur.id && !p.mortgaged);
+      const mustBankrupt = !canPay && getMaxPossibleCash(cur.id) < d.amount;
       bar.innerHTML = `
         ${canPay ? `<button class="btn btn-vermilion" data-act="payDebt" type="button">支付 ${d.amount} 两</button>` : ''}
         ${!canPay && hasMortgageable ? '<button class="btn btn-gold" data-act="autoMortgage" type="button">一键抵押筹银</button>' : ''}
-        <button class="btn" data-act="bankrupt" type="button">宣告破产</button>
+        ${mustBankrupt ? '<button class="btn" data-act="bankrupt" type="button">宣告破产</button>' : ''}
       `;
     } else if (state.phase === 'END_TURN') {
       bar.innerHTML = '<button class="btn btn-ink" data-act="endTurn" type="button">结束本回合 →</button>';
@@ -1687,6 +1885,11 @@
     const wrap = document.getElementById('deedsList');
     if (!wrap) return;
     const targetSeat = state.mode === 'online' ? mySeatIndex : (state.mode === 'ai' ? 0 : state.currentTurn);
+    const owner = state.players[targetSeat];
+    const titleEl = document.getElementById('deedsTitle');
+    if (titleEl) {
+      titleEl.textContent = owner ? `${owner.name} 的地契` : '地契与抵押';
+    }
     const list = Object.keys(state.props)
       .map((id) => ({ id: Number(id), tile: getTile(Number(id)), prop: state.props[id] }))
       .filter((x) => x.prop && x.prop.owner === targetSeat);
@@ -1721,12 +1924,31 @@
     if (state.pendingCard && state.pendingCard.seq !== lastShownCardSeq) {
       lastShownCardSeq = state.pendingCard.seq;
       const c = state.pendingCard;
-      document.getElementById('cardModalTitle').textContent = `${c.title}`;
-      document.getElementById('cardModalText').textContent = `${c.playerName}：${c.text}`;
-      const eff = document.getElementById('cardModalEffect');
-      eff.textContent = c.effect;
-      eff.classList.toggle('is-neg', Boolean(c.isNeg));
-      document.getElementById('cardModal').classList.add('open');
+      const isLocalActor = !c.actorIsAI && (
+        state.mode === 'local' ||
+        (state.mode === 'ai' && c.actorId === 0) ||
+        (state.mode === 'online' && c.actorId === mySeatIndex)
+      );
+      if (isLocalActor) {
+        document.getElementById('cardModalTitle').textContent = `${c.title}`;
+        document.getElementById('cardModalText').textContent = `${c.playerName}：${c.text}`;
+        const eff = document.getElementById('cardModalEffect');
+        eff.textContent = c.effect;
+        eff.classList.toggle('is-neg', Boolean(c.isNeg));
+        document.getElementById('cardModal').classList.add('open');
+        clearTimeout(timers.cardAutoClose);
+        if (c.isMoveCard) {
+          timers.cardAutoClose = setTimeout(() => {
+            document.getElementById('cardModal')?.classList.remove('open');
+          }, 1000);
+        }
+      } else {
+        showToast(`🎋 ${c.playerName} 抽中【${c.title}】：${c.effect}`);
+      }
+    }
+
+    if (state.pendingCard?.isMoveCard && (state.phase === 'DECISION' || state.phase === 'DEBT')) {
+      document.getElementById('cardModal')?.classList.remove('open');
     }
 
     if (state.phase === 'GAME_OVER' && state.winnerRankings) {
@@ -1747,10 +1969,13 @@
         </div>
       `).join('');
       document.getElementById('playAgainBtn').hidden = state.mode === 'online' && myRole === 'guest';
-      document.getElementById('victoryModal').classList.add('open');
+      if (victoryModalShownForMatch !== state.matchId) {
+        victoryModalShownForMatch = state.matchId;
+        document.getElementById('victoryModal').classList.add('open');
+      }
     }
 
-    if (activeInspectTileId !== null && document.getElementById('tileModal').classList.contains('open')) {
+    if (activeInspectTileId !== null && state.phase !== 'MOVING' && document.getElementById('tileModal').classList.contains('open')) {
       openTileInspector(activeInspectTileId);
     }
   }
@@ -1814,7 +2039,8 @@
       const p = state.players[prop.owner];
       const actions = [];
       if (!prop.mortgaged && ['ROLL', 'DEBT', 'END_TURN'].includes(state.phase)) {
-        actions.push(`<button class="btn btn-gold btn-sm" id="modalMortgageBtn" type="button">抵押筹银 +${getMortgageValue(tile, prop)} 两</button>`);
+        const demolishNote = prop.level > 0 ? '（拆铺）' : '';
+        actions.push(`<button class="btn btn-gold btn-sm" id="modalMortgageBtn" type="button">抵押筹银 +${getMortgageValue(tile, prop)} 两${demolishNote}</button>`);
       }
       if (prop.mortgaged && ['ROLL', 'END_TURN'].includes(state.phase)) {
         const rc = getRedeemCost(tile);
@@ -1942,6 +2168,7 @@
 
     // Solo AI Start
     document.getElementById('startAiBtn').addEventListener('click', () => {
+      if (session) leaveOnlineRoom(true);
       myRole = 'local';
       mySeatIndex = 0;
       const playerName = (document.getElementById('aiPlayerName').value || '').trim().slice(0, 10) || '董掌柜';
@@ -1957,6 +2184,7 @@
 
     // Local Hot-Seat Start
     document.getElementById('startLocalBtn').addEventListener('click', () => {
+      if (session) leaveOnlineRoom(true);
       myRole = 'local';
       const startCash = Number(document.getElementById('localStartCash').value) || 3000;
       const maxRounds = Number(document.getElementById('localRuleMode').value) || 0;
@@ -2008,6 +2236,8 @@
     // Back to Lobby & Play Again
     document.getElementById('backLobbyBtn').addEventListener('click', () => {
       if (state && state.mode === 'online' && myRole === 'host' && session) {
+        const livePeers = new Set(session.getConnectedPeers ? session.getConnectedPeers() : []);
+        lobbyRoom.seats = lobbyRoom.seats.filter((s) => s.isHost || s.isAI || livePeers.has(s.peerId));
         state = null;
         session.broadcast({ type: 'backToLobby', lobby: lobbyRoom });
         exitGameViewToLobby();
@@ -2028,16 +2258,28 @@
 
     document.getElementById('playAgainBtn').addEventListener('click', () => {
       if (!state) return;
+      const livePeers = new Set(state.mode === 'online' && session && session.getConnectedPeers ? session.getConnectedPeers() : []);
+      const seats = state.players.map((p, i) => {
+        const sealIdx = Number.isInteger(p.sealIdx) ? p.sealIdx : i;
+        if (state.mode === 'online' && !p.isAI && p.peerId !== 'host') {
+          const alive = p.online && p.peerId && livePeers.has(p.peerId);
+          if (!alive) {
+            return { name: p.name, sealIdx, isAI: true, peerId: null, online: true };
+          }
+        }
+        return {
+          name: p.name,
+          sealIdx,
+          isAI: p.isAI,
+          peerId: p.peerId,
+          online: true
+        };
+      });
       const cfg = {
         mode: state.mode,
-        startCash: state.mode === 'online' ? lobbyRoom.startCash : Number(document.getElementById(state.mode === 'ai' ? 'aiStartCash' : 'localStartCash').value) || 3000,
+        startCash: state.startCash || (state.mode === 'online' ? lobbyRoom.startCash : 3000),
         maxRounds: state.maxRounds,
-        seats: state.players.map((p, i) => ({
-          name: p.name,
-          sealIdx: i,
-          isAI: p.isAI,
-          peerId: p.peerId
-        }))
+        seats
       };
       startNewMatch(cfg);
     });
@@ -2055,6 +2297,7 @@
     bindModalClose('tileModal', 'closeTileModal', () => { activeInspectTileId = null; });
     bindModalClose('cardModal', 'closeCardModal');
     bindModalClose('rulesModal', 'closeRulesModal');
+    bindModalClose('victoryModal', 'closeVictoryModal');
     document.getElementById('rulesBtn').addEventListener('click', () => {
       document.getElementById('rulesModal').classList.add('open');
     });
@@ -2064,6 +2307,7 @@
         document.getElementById('tileModal').classList.remove('open');
         document.getElementById('cardModal').classList.remove('open');
         document.getElementById('rulesModal').classList.remove('open');
+        document.getElementById('victoryModal').classList.remove('open');
         activeInspectTileId = null;
       }
     });

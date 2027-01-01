@@ -313,7 +313,7 @@
 
       <section class="side-section" id="sideDeeds">
         <div class="side-head">
-          <h2>地契与抵押</h2>
+          <h2 id="deedsTitle">地契与抵押</h2>
           <span class="side-meta">点击棋盘任意格可查地契</span>
         </div>
         <div class="deeds-list" id="deedsList"></div>
@@ -357,10 +357,10 @@
           <li><strong>双骰前行</strong>：每回合掷两枚骰子按点数顺时针游历九州；掷出<strong>双骰</strong>可额外再掷一次，但连续三次双骰会被请入「大理寺禁足」。</li>
           <li><strong>京城俸禄</strong>：每次经过起点「京城启程」领 <code>+300 两</code>，恰好停留再获 <code>+100 两</code> 犒赏。</li>
           <li><strong>购地建铺</strong>：踏入无主城池可买下地契；再次踏入自家城池可扩建商铺（茶肆 → 客栈 → 酒楼 → 鎏金大钱庄），租金逐级大涨。</li>
-          <li><strong>商区垄断</strong>：集齐同一颜色商区的全部城池后，该区空地租金自动 <strong>×1.5</strong>！</li>
+          <li><strong>商区垄断</strong>：集齐同一颜色商区（2 城及以上）的全部城池后，该区空地租金自动 <strong>×1.5</strong>！</li>
           <li><strong>驿站与官营特许</strong>：拥有 1~4 座驿站租金依次为 <code>50 / 100 / 200 / 400 两</code>；盐政司/漕运司按骰子点数 <code>×15</code>（同拥两司 <code>×30</code>）收租。</li>
           <li><strong>兰亭雅集赏银池</strong>：所有市舶司商税与奇遇罚金会汇入「兰亭雅集」，踏入左上角兰亭即可全额领走。</li>
-          <li><strong>抵押救急</strong>：现金不足付租时进入筹银状态，可点击「名下地契」或棋盘格子抵押产业换取 50% 现银，资金宽裕后再按 55% 赎回。</li>
+          <li><strong>抵押救急</strong>：现金不足付租时进入筹银状态，可点击「名下地契」或棋盘格子抵押产业换取 50% 现银（已建商铺将按 50% 折现并拆除），资金宽裕后再按地价 55% 赎回。</li>
         </ul>
         <h4>二、P2P 在线联机说明</h4>
         <ul>
@@ -375,6 +375,7 @@
   <!-- Victory / Settlement Modal -->
   <div class="modal-backdrop" id="victoryModal" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
     <div class="modal-card victory-card">
+      <button class="close-btn victory-close-btn" id="closeVictoryModal" type="button" aria-label="关闭封榜">×</button>
       <div class="victory-seal">封榜</div>
       <h2 id="victoryTitle">九州首富揭晓</h2>
       <p class="victory-sub" id="victorySub"></p>
