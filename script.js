@@ -297,7 +297,20 @@
         out += escHtml(text.slice(lastIdx, match.index));
       }
       if (match[1]) {
-        out += `<span class="tok-com">${escHtml(match[1])}</span>`;
+        const tok = match[1];
+        if (tok.startsWith('//') && match.index > 0 && text[match.index - 1] === ':') {
+          out += escHtml('//');
+          tokenRe.lastIndex = match.index + 2;
+          lastIdx = tokenRe.lastIndex;
+          continue;
+        }
+        if (tok.startsWith('#') && ((match.index > 0 && !/\s/.test(text[match.index - 1])) || /^#[0-9a-fA-F]{3,8}\b/.test(tok))) {
+          out += '#';
+          tokenRe.lastIndex = match.index + 1;
+          lastIdx = tokenRe.lastIndex;
+          continue;
+        }
+        out += `<span class="tok-com">${escHtml(tok)}</span>`;
       } else if (match[2]) {
         out += `<span class="tok-str">${escHtml(match[2])}</span>`;
       } else if (match[4]) {
@@ -894,7 +907,8 @@
     const prefix = kind === 'kb' ? '知识库 · ' : '';
 
     if (!modal.classList.contains('open')) {
-      lastFocusedEl = document.activeElement;
+      const active = document.activeElement;
+      lastFocusedEl = (active && !active.closest?.('.modal-backdrop')) ? active : null;
     }
 
     currentReaderItem = item;
