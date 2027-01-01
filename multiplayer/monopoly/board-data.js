@@ -12,17 +12,18 @@ window.MONOPOLY_DATA = (function () {
   const AI_NAMES = ['苏墨卿', '沈万三', '白居易', '陆羽茶仙', '杜甫工部', '范蠡陶朱'];
 
   const BUILD_NAMES = ['空地契', '茶肆', '客栈', '酒楼', '鎏金大钱庄'];
+  const BUILD_SHORT = ['', '茶', '客', '楼', '★庄'];
 
   const DISTRICTS = {
-    huaiyang: { name: '淮扬商区', color: '#4f8574', tiles: [1, 3] },
-    wuyue:    { name: '吴越商区', color: '#456b88', tiles: [6, 8, 10] },
-    zhongyuan:{ name: '中原商区', color: '#9c6f44', tiles: [11, 13] },
-    bashu:    { name: '巴蜀商区', color: '#5c7c48', tiles: [15, 17] },
-    guanzhong:{ name: '关中商区', color: '#a93429', tiles: [18, 20] },
-    haisi:    { name: '海丝商区', color: '#6b4c7a', tiles: [22, 24] },
-    imperial: { name: '皇城御坊', color: '#b5842a', tiles: [27] },
-    station:  { name: '九州驿站', color: '#4d5359', tiles: [5, 12, 19, 26] },
-    guild:    { name: '官营特许', color: '#3c6458', tiles: [9, 23] }
+    huaiyang:  { name: '淮扬商区', short: '淮扬', color: '#4f8574', tiles: [1, 3] },
+    wuyue:     { name: '吴越商区', short: '吴越', color: '#456b88', tiles: [6, 8, 10] },
+    zhongyuan: { name: '中原商区', short: '中原', color: '#9c6f44', tiles: [11, 13] },
+    bashu:     { name: '巴蜀商区', short: '巴蜀', color: '#5c7c48', tiles: [15, 17] },
+    guanzhong: { name: '关中商区', short: '关中', color: '#a93429', tiles: [18, 20] },
+    haisi:     { name: '海丝商区', short: '海丝', color: '#6b4c7a', tiles: [22, 24] },
+    imperial:  { name: '皇城御坊', short: '皇城', color: '#b5842a', tiles: [27] },
+    station:   { name: '九州驿站', short: '驿站', color: '#4d5359', tiles: [5, 12, 19, 26] },
+    guild:     { name: '官营特许', short: '官营', color: '#3c6458', tiles: [9, 23] }
   };
 
   // 28 tiles around an 8x8 perimeter (clockwise starting at bottom-right corner 0)
@@ -87,6 +88,7 @@ window.MONOPOLY_DATA = (function () {
     PLAYER_PALETTES,
     AI_NAMES,
     BUILD_NAMES,
+    BUILD_SHORT,
     DISTRICTS,
     TILES,
     FATE_CARDS

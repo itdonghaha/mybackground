@@ -287,15 +287,17 @@ body::before {
    Main Tabletop Layout
    ========================================================================== */
 .game-wrap {
-  position: relative; z-index: 1;
+  position: relative;
   max-width: 1320px; margin: 0 auto; padding: 14px 16px 26px;
   display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px;
   align-items: start;
 }
 
-.board-column { display: flex; justify-content: center; min-width: 0; }
+.board-column {
+  display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0;
+}
 .board-frame {
-  width: 100%; max-width: min(860px, calc(100vh - 96px));
+  width: 100%; max-width: min(860px, calc(100vh - 134px));
   background: var(--board-bg); border: 1.5px solid var(--line-strong);
   padding: 8px; box-shadow: var(--shadow);
 }
@@ -311,40 +313,76 @@ body::before {
   border: 1px solid var(--line-strong);
   position: relative;
 }
+.board-grid.has-owner-hl .tile:not(.is-hl-owner) {
+  opacity: 0.4;
+}
 
 /* Individual Tile */
 .tile {
   background: var(--tile-bg);
   position: relative; display: flex; flex-direction: column;
   justify-content: flex-start; align-items: center; text-align: center;
-  gap: 1px;
+  gap: 1.5px;
   padding: 3px 2px 5px; cursor: pointer; overflow: hidden;
-  transition: background-color 0.18s, box-shadow 0.18s;
+  transition: background-color 0.2s, box-shadow 0.2s, opacity 0.2s;
   min-width: 0; min-height: 0;
 }
 .tile:hover { box-shadow: inset 0 0 0 1.5px var(--vermilion); z-index: 2; }
 .tile.is-corner { background: var(--tile-corner); padding: 5px 4px; justify-content: flex-start; gap: 2px; }
+.tile.is-owned {
+  background: color-mix(in srgb, var(--owner-color, var(--vermilion)) 13%, var(--tile-bg));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--owner-color, var(--vermilion)) 50%, transparent);
+}
+.tile.is-mine {
+  background: color-mix(in srgb, var(--owner-color, var(--vermilion)) 18%, var(--tile-bg));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--owner-color, var(--vermilion)) 68%, transparent);
+}
+.tile.is-hl-owner {
+  box-shadow: inset 0 0 0 2.5px var(--gold), 0 0 12px rgba(166, 124, 55, 0.45);
+  z-index: 5; opacity: 1 !important;
+}
 .tile.is-current {
-  box-shadow: inset 0 0 0 2px var(--vermilion);
-  background: var(--card-solid); z-index: 3;
+  box-shadow: inset 0 0 0 2.5px var(--vermilion);
+  z-index: 4;
 }
 .tile.is-mortgaged { opacity: 0.62; }
 .tile.is-mortgaged::after {
-  content: '押';
-  position: absolute; right: 2px; top: 9px;
-  font-size: 9px; padding: 0 3px; background: var(--ink); color: var(--paper);
-  border-radius: 2px; line-height: 1.3; z-index: 3;
+  content: '已押';
+  position: absolute; left: 2px; top: 15px;
+  font-size: 8.5px; padding: 0 3px; background: var(--ink); color: var(--paper);
+  border-radius: 2px; line-height: 1.3; z-index: 4;
 }
 
+/* Top Colored District Bar with readable short name */
 .tile-band {
-  width: calc(100% + 4px); height: 7px; margin: -3px -2px 2px;
+  width: calc(100% + 4px); height: 13px; margin: -3px -2px 2px;
   flex-shrink: 0; position: relative;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 8.5px; font-weight: 700; color: rgba(255, 255, 255, 0.95);
+  letter-spacing: 0.1em; line-height: 1;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
 }
 .tile-band.has-monopoly::after {
   content: ''; position: absolute; inset: 0;
-  background: repeating-linear-gradient(45deg, rgba(255,255,255,0.25) 0 3px, transparent 3px 6px);
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,0.22) 0 3px, transparent 3px 6px);
+  pointer-events: none;
 }
-.tile-icon { font-size: clamp(11px, 1.55vw, 16px); line-height: 1.08; }
+
+/* Carved Owner Corner Stamp on Owned Tiles */
+.tile-owner-tag {
+  position: absolute; right: 2px; top: 15px; z-index: 4;
+  min-width: 16px; height: 16px; padding: 0 3px; border-radius: 3px;
+  color: #fdfaf5; font-size: 9.5px; font-weight: 700; line-height: 1;
+  display: none; align-items: center; justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+}
+.tile.is-owned .tile-owner-tag { display: inline-flex; }
+.tile.no-band .tile-owner-tag { top: 3px; }
+.tile.no-band.is-mortgaged::after { top: 3px; }
+
+.tile-icon { font-size: clamp(11px, 1.5vw, 15px); line-height: 1.08; }
 .tile-name {
   font-size: clamp(9.5px, 1.15vw, 12.5px); font-weight: 700; color: var(--ink);
   line-height: 1.15; padding: 0 1px; word-break: keep-all; position: relative; z-index: 2;
@@ -352,31 +390,36 @@ body::before {
 .tile.is-corner .tile-name { font-size: clamp(10px, 1.2vw, 13px); }
 .tile-price {
   font-size: clamp(8.5px, 0.92vw, 10px); color: var(--ink-muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.15;
+  position: relative; z-index: 2;
+}
+.tile-price.is-rent {
+  font-weight: 700; color: var(--owner-color, var(--vermilion));
 }
 
-/* Building pips & Owner bar */
+/* Named Shop Upgrade Badge & Owner Accent Bar */
 .tile-builds {
   display: flex; align-items: center; justify-content: center; gap: 2px;
-  min-height: 7px;
+  min-height: 12px; position: relative; z-index: 2;
 }
 .tile-builds:empty { display: none; }
-.build-pip {
-  width: 6px; height: 6px; border-radius: 1px; background: var(--celadon);
+.build-badge {
+  font-size: 9px; font-weight: 700; line-height: 1.15;
+  padding: 0 4px; border-radius: 2px;
+  background: var(--celadon); color: #fdfaf5;
 }
-.build-pip.is-max {
-  width: auto; height: auto; background: none; color: var(--gold);
-  font-size: 11px; line-height: 1; font-weight: 700;
+.build-badge.is-max {
+  background: var(--gold); color: #fdfaf5;
 }
 .tile-owner-bar {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 3.5px;
+  position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
 }
 
 /* Player Tokens on Tile — anchored to bottom strip so city/corner names stay legible */
 .tile-tokens {
   position: absolute; left: 1px; right: 1px; bottom: 4px; pointer-events: none;
   display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center;
-  gap: 1.5px; padding: 0 1px; z-index: 4;
+  gap: 1.5px; padding: 0 1px; z-index: 5;
 }
 .piece-token {
   width: clamp(16px, 2vw, 21px); height: clamp(16px, 2vw, 21px);
@@ -694,29 +737,196 @@ body::before {
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+/* Guide Topbar Button */
+.btn-guide {
+  border-color: var(--vermilion); color: var(--vermilion); background: var(--vermilion-soft);
+}
+.btn-guide:hover:not(:disabled) {
+  background: var(--vermilion); color: #fdfaf5;
+}
+
+/* Board Visual Legend Strip */
+.board-legend {
+  width: 100%; max-width: min(860px, calc(100vh - 134px));
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px;
+  padding: 8px 12px;
+  background: var(--card); border: 1px solid var(--line);
+  font-size: 11.5px; color: var(--ink-soft);
+}
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-bar-demo {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 1px 6px; border-radius: 2px; background: #4f8574; color: #fff;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+}
+.legend-owner-demo {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 3px; background: var(--vermilion); color: #fff;
+  font-size: 10.5px; font-weight: 700;
+}
+.legend-tag-demo {
+  padding: 1px 5px; border-radius: 2px; border: 1px solid var(--line-strong);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--ink);
+}
+.legend-shop-demo {
+  padding: 1px 5px; border-radius: 2px; background: var(--celadon); color: #fff;
+  font-size: 10px; font-weight: 700;
+}
+
+/* Buy / Upgrade Decision Preview Card inside Courtyard */
+.decision-preview {
+  width: min(92%, 340px); position: relative; z-index: 2;
+  background: var(--card-solid); border: 1px solid var(--line-strong);
+  border-radius: 4px; padding: 8px 11px; margin-bottom: 4px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  display: flex; flex-direction: column; gap: 4px; text-align: left;
+}
+.dp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.dp-title { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.dp-dist-pill {
+  padding: 1px 6px; border-radius: 2px; color: #fff; font-size: 10.5px; font-weight: 700;
+}
+.dp-meta { font-size: 11.5px; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.dp-meta strong { color: var(--vermilion); }
+
+/* Clickable Player Cards & Inline Owned Property Chips */
+.player-card { cursor: pointer; }
+.player-card:hover { border-color: var(--line-strong); }
+.player-card.is-hl-selected {
+  box-shadow: 0 0 0 2px var(--gold), 0 6px 18px rgba(166, 124, 55, 0.22);
+}
+.player-props {
+  display: flex; flex-wrap: wrap; gap: 4px;
+  padding-top: 5px; border-top: 1px dashed var(--line);
+}
+.player-props:empty { display: none; }
+.prop-chip {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 6px; border-radius: 2px;
+  background: var(--card-solid); border: 1px solid var(--line);
+  font-size: 11px; color: var(--ink-soft); cursor: pointer; font-family: inherit;
+  transition: border-color 0.16s, color 0.16s;
+}
+.prop-chip:hover { border-color: var(--vermilion); color: var(--vermilion); }
+.prop-chip.is-mortgaged { opacity: 0.55; text-decoration: line-through; }
+.prop-dot { width: 7px; height: 7px; border-radius: 2px; flex-shrink: 0; }
+.prop-lv { font-size: 9.5px; color: var(--celadon); font-weight: 700; }
+
+/* District Explanation Callout inside Deed Inspector */
+.deed-district-note {
+  padding: 8px 10px; border-radius: 3px;
+  background: var(--paper); border-left: 3px solid var(--celadon);
+  font-size: 12px; color: var(--ink-soft); line-height: 1.55;
+}
+.deed-siblings { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.deed-sib-chip {
+  font-size: 11px; padding: 1px 6px; border-radius: 2px;
+  border: 1px solid var(--line); background: var(--card-solid); color: var(--ink-soft);
+}
+.deed-sib-chip.is-cur { border-color: var(--vermilion); font-weight: 700; color: var(--ink); }
+
+/* ==========================================================================
+   Interactive 5-Step Beginner Tutorial Tour (新手入门引导)
+   ========================================================================== */
+.tour-overlay {
+  position: fixed; inset: 0; z-index: 140;
+  background: rgba(18, 17, 15, 0.54);
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 18px;
+}
+.tour-overlay.pos-top { align-items: flex-start; padding-top: 70px; }
+.tour-overlay.pos-center { align-items: center; }
+.tour-card {
+  width: 100%; max-width: 470px;
+  background: var(--card-solid); border: 1.5px solid var(--vermilion);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+  padding: 18px 20px 16px; position: relative; z-index: 150;
+  display: flex; flex-direction: column; gap: 10px;
+  animation: tourPop 0.24s ease;
+}
+@keyframes tourPop {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.tour-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tour-step-pill {
+  font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em;
+  padding: 2px 9px; border-radius: 2px;
+  background: var(--vermilion-soft); color: var(--vermilion);
+  border: 1px solid rgba(169, 52, 41, 0.3);
+}
+.tour-skip-btn {
+  background: none; border: none; color: var(--ink-muted); font-family: inherit;
+  font-size: 12px; cursor: pointer; padding: 2px 4px;
+}
+.tour-skip-btn:hover { color: var(--vermilion); text-decoration: underline; }
+.tour-title { font-size: 1.12rem; color: var(--ink); letter-spacing: 0.04em; }
+.tour-desc { font-size: 13.5px; color: var(--ink-soft); line-height: 1.7; }
+.tour-visual {
+  padding: 10px 12px; background: var(--paper); border: 1px dashed var(--line-strong);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-soft);
+}
+.tour-mini-tile {
+  width: 72px; border: 1.5px solid var(--vermilion); border-radius: 3px;
+  background: color-mix(in srgb, var(--vermilion) 14%, var(--tile-bg));
+  overflow: hidden; text-align: center; position: relative; padding-bottom: 4px;
+  flex-shrink: 0;
+}
+.tour-mini-band {
+  background: #456b88; color: #fff; font-size: 9px; font-weight: 700; padding: 1px 0;
+}
+.tour-mini-stamp {
+  position: absolute; right: 2px; top: 15px; width: 15px; height: 15px; border-radius: 2px;
+  background: var(--vermilion); color: #fff; font-size: 9px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.tour-mini-name { font-size: 11px; font-weight: 700; color: var(--ink); margin-top: 3px; }
+.tour-mini-rent { font-size: 9.5px; font-weight: 700; color: var(--vermilion); font-family: ui-monospace, monospace; }
+
+.tour-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding-top: 8px; border-top: 1px dashed var(--line);
+}
+.tour-dots { display: flex; gap: 6px; }
+.tour-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong);
+  transition: all 0.2s;
+}
+.tour-dot.active { width: 18px; border-radius: 4px; background: var(--vermilion); }
+.tour-btns { display: flex; gap: 7px; }
+
+/* Spotlight elevation on real UI targets during tour */
+.tour-focus {
+  position: relative !important;
+  z-index: 145 !important;
+  box-shadow: 0 0 0 3px var(--gold), 0 0 22px rgba(207, 85, 72, 0.55) !important;
+  border-radius: 3px;
+}
+
 /* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
 @media (max-width: 1040px) {
   .game-wrap { grid-template-columns: 1fr; max-width: 760px; }
-  .board-frame { max-width: 100%; }
+  .board-frame, .board-legend { max-width: 100%; }
   .side-tabs { display: grid; }
   .side-section { display: none; }
   .side-section.active { display: flex; }
 }
 
 @media (max-width: 700px) {
-  .topbar-inner { padding: 0 10px; height: 50px; gap: 6px; }
-  .topbar-left { gap: 8px; }
-  .game-brand-text { display: none; }
-  .back-link { padding: 4px 7px; font-size: 12px; }
+  .topbar-inner { padding: 0 8px; height: 50px; gap: 5px; }
+  .topbar-left { gap: 6px; }
+  .game-brand { display: none; }
+  .back-link { padding: 4px 7px; font-size: 11.5px; }
   .topbar-actions { gap: 4px; }
-  .topbar-actions .btn-sm { padding: 4px 6px; font-size: 11px; }
+  .topbar-actions .btn-sm { padding: 4px 6px; font-size: 10.5px; }
   .lobby-card { padding: 20px 16px; }
   .mode-tabs { grid-template-columns: 1fr; }
   .form-row.two-col, .online-split, .room-seats, .local-seats { grid-template-columns: 1fr; }
   .game-wrap { padding: 8px 8px 20px; gap: 10px; }
   .board-frame { padding: 4px; }
+  .board-legend { padding: 6px 8px; gap: 5px 10px; font-size: 10.5px; justify-content: flex-start; }
   .board-center {
     padding: 6px 5px;
     justify-content: space-evenly;
@@ -726,17 +936,27 @@ body::before {
   .board-center::before { inset: 4px; }
   .center-top { gap: 4px; }
   .center-title-wrap { margin: 0; gap: 2px; }
-  .turn-banner { font-size: 0.92rem; line-height: 1.2; }
+  .turn-banner { font-size: 0.9rem; line-height: 1.2; }
   .turn-sub {
-    font-size: 10.5px; line-height: 1.28; max-width: 28ch;
+    font-size: 10px; line-height: 1.25; max-width: 28ch;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
+  .decision-preview { padding: 5px 7px; gap: 2px; margin-bottom: 2px; }
+  .dp-title { font-size: 11px; }
+  .dp-dist-pill { font-size: 9px; padding: 0 4px; }
+  .dp-meta { font-size: 10px; gap: 3px 8px; }
   .tile { padding: 2px 1px 3px; gap: 0; }
   .tile.is-corner { padding: 3px 2px; gap: 1px; }
-  .tile-band { height: 4px; margin: -2px -1px 1px; }
+  .tile-band { height: 10px; margin: -2px -1px 1px; font-size: 6.5px; letter-spacing: 0; padding-right: 9px; }
+  .tile-owner-tag { min-width: 11px; height: 10px; font-size: 7px; top: 0; right: 0; padding: 0 1px; border-radius: 0 0 0 3px; border-width: 0 0 1px 1px; }
+  .tile.no-band .tile-owner-tag { top: 0; right: 0; }
+  .tile.is-mortgaged::after { top: 10px; font-size: 7px; padding: 0 2px; }
+  .tile.no-band.is-mortgaged::after { top: 2px; }
   .tile-icon { font-size: 10px; line-height: 1; }
-  .tile-price { font-size: 7.5px; }
-  .tile-name { font-size: 8.5px; line-height: 1.1; }
+  .tile-price { font-size: 7px; }
+  .tile-name { font-size: 8px; line-height: 1.08; }
+  .tile-builds { min-height: 9px; }
+  .build-badge { font-size: 7px; padding: 0 2.5px; }
   .tile-tokens { bottom: 3px; gap: 1px; }
   .piece-token { width: 13px; height: 13px; font-size: 7.5px; border-width: 1px; }
   .dice-stage { margin: 2px 0; gap: 10px; }
@@ -744,10 +964,12 @@ body::before {
   .pip { width: 4.8px; height: 4.8px; }
   .die[data-val="1"] .p5 { width: 7px; height: 7px; }
   .action-bar { min-height: 28px; gap: 5px; }
-  .action-bar .btn { padding: 5px 8px; font-size: 11.5px; min-width: 72px; }
+  .action-bar .btn { padding: 5px 8px; font-size: 11px; min-width: 72px; }
   .wait-chip { font-size: 11px; padding: 4px 10px; }
   .emote-bar { margin-top: 2px; gap: 5px; }
   .emote-btn { width: 24px; height: 24px; font-size: 11.5px; }
   .round-pill, .pool-pill { font-size: 10px; padding: 2px 5px; }
   .float-pop { top: 15%; font-size: 11.5px; padding: 3px 10px; }
+  .tour-overlay { padding: 10px; }
+  .tour-card { padding: 14px 14px 12px; }
 }

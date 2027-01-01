@@ -6,6 +6,7 @@
   const NET = window.MonopolyNet;
   const THEME_KEY = 'donghaha_ink_theme';
   const SOUND_KEY = 'donghaha_monopoly_sound';
+  const TUTORIAL_KEY = 'donghaha_monopoly_tutorial_v1';
 
   /* ------------------------------------------------------------------------
      Web Audio Synthesizer (Zero External Audio Dependencies)
@@ -112,6 +113,9 @@
   let state = null; // authoritative game state (or synced snapshot for guests)
   let lastShownCardSeq = -1;
   let activeInspectTileId = null;
+  let highlightedOwnerId = null;
+  let tourOpen = false;
+  let tourStep = 0;
   let timers = { ai: null, roll: null, step: null, cardAutoClose: null };
 
   const localSeatDraft = [
@@ -865,6 +869,7 @@
   }
 
   function enterGameView() {
+    highlightedOwnerId = null;
     document.getElementById('lobbyView').hidden = true;
     document.getElementById('gameView').hidden = false;
     document.getElementById('victoryModal').classList.remove('open');
@@ -882,10 +887,19 @@
     document.getElementById('gameChatForm').hidden = state.mode !== 'online';
 
     buildBoardDomOnce();
+
+    // Auto-show interactive beginner tour once on first game visit
+    try {
+      if (localStorage.getItem(TUTORIAL_KEY) !== '1') {
+        requestAnimationFrame(() => startTutorial(0));
+      }
+    } catch (e) {}
   }
 
   function exitGameViewToLobby() {
     clearGameTimers();
+    closeTutorial(false);
+    highlightedOwnerId = null;
     lastShownCardSeq = -1;
     activeInspectTileId = null;
     activeMatchId = null;
@@ -1647,6 +1661,13 @@
      ------------------------------------------------------------------------ */
   let boardBuilt = false;
 
+  function getLocalViewerSeat() {
+    if (!state) return 0;
+    if (state.mode === 'online') return mySeatIndex;
+    if (state.mode === 'ai') return 0;
+    return state.currentTurn;
+  }
+
   function buildBoardDomOnce() {
     if (boardBuilt) return;
     const grid = document.getElementById('boardGrid');
@@ -1663,14 +1684,27 @@
       if (isCorner) el.classList.add('is-corner');
 
       const dist = tile.district ? DATA.DISTRICTS[tile.district] : null;
-      const bandHtml = tile.type === 'city' && dist
-        ? `<div class="tile-band" id="band-${tile.id}" style="background:${dist.color}"></div>`
+      const hasBand = tile.type === 'city' && dist;
+      if (!hasBand) el.classList.add('no-band');
+
+      const distTip = hasBand
+        ? (dist.tiles.length >= 2
+          ? `${dist.name}（共 ${dist.tiles.length} 城，集齐同色横杠城池空地租 ×1.5）`
+          : `${dist.name}（皇城御坊）`)
+        : '';
+      const bandHtml = hasBand
+        ? `<div class="tile-band" id="band-${tile.id}" style="background:${dist.color}" title="${escHtml(distTip)}">${escHtml(dist.short || '')}</div>`
+        : '';
+      const buyable = ['city', 'station', 'guild'].includes(tile.type);
+      const ownerTagHtml = buyable
+        ? `<span class="tile-owner-tag" id="ownertag-${tile.id}"></span>`
         : '';
       const iconHtml = tile.icon ? `<div class="tile-icon">${tile.icon}</div>` : '';
-      const priceHtml = tile.price ? `<div class="tile-price">${tile.price}两</div>` : '';
+      const priceHtml = tile.price ? `<div class="tile-price" id="price-${tile.id}">售${tile.price}两</div>` : '';
 
       el.innerHTML = `
         ${bandHtml}
+        ${ownerTagHtml}
         ${iconHtml}
         <div class="tile-name">${escHtml(tile.name)}</div>
         <div class="tile-builds" id="builds-${tile.id}"></div>
@@ -1697,30 +1731,81 @@
 
   function renderBoardState() {
     const curPlayer = state.players[state.currentTurn];
+    const viewerSeat = getLocalViewerSeat();
+    const grid = document.getElementById('boardGrid');
+    if (grid) {
+      grid.classList.toggle('has-owner-hl', highlightedOwnerId !== null);
+    }
+
     DATA.TILES.forEach((tile) => {
       const el = document.getElementById(`tile-${tile.id}`);
       if (!el) return;
       const prop = state.props[tile.id];
+      const owner = prop ? state.players[prop.owner] : null;
+      const isOwned = Boolean(prop && owner);
 
       el.classList.toggle('is-current', Boolean(curPlayer && !curPlayer.bankrupt && curPlayer.pos === tile.id));
+      el.classList.toggle('is-owned', isOwned);
+      el.classList.toggle('is-mine', Boolean(isOwned && prop.owner === viewerSeat));
+      el.classList.toggle('is-hl-owner', Boolean(isOwned && highlightedOwnerId === prop.owner));
       el.classList.toggle('is-mortgaged', Boolean(prop && prop.mortgaged));
+      if (isOwned) {
+        el.style.setProperty('--owner-color', owner.color);
+      } else {
+        el.style.removeProperty('--owner-color');
+      }
 
       const band = document.getElementById(`band-${tile.id}`);
       if (band && tile.district) {
-        band.classList.toggle('has-monopoly', Boolean(prop && hasDistrictMonopoly(prop.owner, tile.district)));
+        const dist = DATA.DISTRICTS[tile.district];
+        const mono = Boolean(prop && hasDistrictMonopoly(prop.owner, tile.district));
+        band.classList.toggle('has-monopoly', mono);
+        if (dist && dist.short) {
+          band.textContent = mono ? `★${dist.short}` : dist.short;
+        }
+      }
+
+      const ownerTag = document.getElementById(`ownertag-${tile.id}`);
+      if (ownerTag) {
+        if (isOwned) {
+          ownerTag.textContent = owner.seal;
+          ownerTag.style.background = owner.color;
+          ownerTag.title = `东家：${owner.name}${prop.mortgaged ? '（已抵押）' : ''}`;
+        } else {
+          ownerTag.textContent = '';
+          ownerTag.style.background = 'transparent';
+        }
       }
 
       const ownerBar = document.getElementById(`owner-${tile.id}`);
       if (ownerBar) {
-        ownerBar.style.background = prop && state.players[prop.owner] ? state.players[prop.owner].color : 'transparent';
+        ownerBar.style.background = isOwned ? owner.color : 'transparent';
+      }
+
+      const priceEl = document.getElementById(`price-${tile.id}`);
+      if (priceEl && tile.price) {
+        if (!isOwned) {
+          priceEl.textContent = `售${tile.price}两`;
+          priceEl.classList.remove('is-rent');
+        } else if (prop.mortgaged) {
+          priceEl.textContent = '已抵押';
+          priceEl.classList.remove('is-rent');
+        } else if (tile.type === 'guild') {
+          const mult = countOwnerByType(prop.owner, 'guild') >= 2 ? 30 : 15;
+          priceEl.textContent = `租${mult}×骰`;
+          priceEl.classList.add('is-rent');
+        } else {
+          priceEl.textContent = `租${computeRent(tile, 7)}两`;
+          priceEl.classList.add('is-rent');
+        }
       }
 
       const buildsWrap = document.getElementById(`builds-${tile.id}`);
       if (buildsWrap) {
         if (prop && prop.level > 0) {
-          buildsWrap.innerHTML = prop.level >= 4
-            ? '<span class="build-pip is-max" title="鎏金大钱庄">★</span>'
-            : Array.from({ length: prop.level }, () => '<span class="build-pip"></span>').join('');
+          const shortLabel = (DATA.BUILD_SHORT && DATA.BUILD_SHORT[prop.level]) || `Lv${prop.level}`;
+          const fullLabel = DATA.BUILD_NAMES[prop.level] || '';
+          buildsWrap.innerHTML = `<span class="build-badge${prop.level >= 4 ? ' is-max' : ''}" title="${escHtml(fullLabel)}">${escHtml(shortLabel)}</span>`;
         } else {
           buildsWrap.innerHTML = '';
         }
@@ -1736,6 +1821,71 @@
         }).join('');
       }
     });
+  }
+
+  function renderDecisionPreview(cur) {
+    const preview = document.getElementById('decisionPreview');
+    if (!preview) return;
+    if (state.phase !== 'DECISION' || !state.pendingDecision || !canLocalControlCurrentTurn()) {
+      preview.hidden = true;
+      preview.innerHTML = '';
+      return;
+    }
+
+    const dec = state.pendingDecision;
+    const tile = getTile(dec.tileId);
+    const dist = tile.district ? DATA.DISTRICTS[tile.district] : null;
+    const afterCash = cur.cash - dec.cost;
+
+    if (dec.type === 'buy') {
+      let extraInfo = '';
+      if (tile.type === 'city' && dist) {
+        const ownedInDist = dist.tiles.filter((tid) => state.props[tid]?.owner === cur.id).length;
+        extraInfo = dist.tiles.length >= 2
+          ? `同色商区 ${ownedInDist + 1}/${dist.tiles.length} 城${ownedInDist + 1 === dist.tiles.length ? '（购入即垄断 ×1.5！）' : ''}`
+          : '皇城绝版单城';
+      } else if (tile.type === 'station') {
+        const cnt = countOwnerByType(cur.id, 'station') + 1;
+        extraInfo = `购后持 ${cnt} 座驿站（过路租 ${[0, 50, 100, 200, 400][Math.min(4, cnt)]}两）`;
+      } else if (tile.type === 'guild') {
+        const cnt = countOwnerByType(cur.id, 'guild') + 1;
+        extraInfo = `过路租 = 骰子点数 × ${cnt >= 2 ? 30 : 15}`;
+      }
+      const initRent = tile.type === 'city' ? `${tile.rents[0]}两` : tile.type === 'station' ? '50~400两' : '骰×15~30';
+      preview.innerHTML = `
+        <div class="dp-head">
+          <span class="dp-title">
+            ${dist ? `<span class="dp-dist-pill" style="background:${dist.color}">${escHtml(dist.name)}</span>` : ''}
+            <span>${escHtml(tile.name)}</span>
+          </span>
+          <span class="side-meta">${escHtml(extraInfo)}</span>
+        </div>
+        <div class="dp-meta">
+          <span>售价 <strong>${dec.cost}两</strong></span>
+          <span>初始租金 <strong>${initRent}</strong></span>
+          <span>购后余银 <strong>${afterCash}两</strong></span>
+        </div>
+      `;
+    } else {
+      const prop = state.props[tile.id];
+      const curLv = prop ? prop.level : 0;
+      const curRent = tile.rents[curLv];
+      const nextRent = tile.rents[curLv + 1];
+      preview.innerHTML = `
+        <div class="dp-head">
+          <span class="dp-title">
+            ${dist ? `<span class="dp-dist-pill" style="background:${dist.color}">${escHtml(dist.name)}</span>` : ''}
+            <span>${escHtml(tile.name)} · 扩建【${escHtml(dec.nextName)}】</span>
+          </span>
+        </div>
+        <div class="dp-meta">
+          <span>租金 <strong>${curRent}两 → ${nextRent}两</strong></span>
+          <span>费用 <strong>${dec.cost}两</strong></span>
+          <span>余银 <strong>${afterCash}两</strong></span>
+        </div>
+      `;
+    }
+    preview.hidden = false;
   }
 
   function renderCenterControls() {
@@ -1758,6 +1908,8 @@
     die2.setAttribute('data-val', String(state.dice[1] || 6));
     die1.classList.toggle('rolling', Boolean(state.rolling));
     die2.classList.toggle('rolling', Boolean(state.rolling));
+
+    renderDecisionPreview(cur);
 
     const bar = document.getElementById('actionBar');
     if (state.phase === 'GAME_OVER') {
@@ -1833,10 +1985,22 @@
   function renderPlayersList() {
     const wrap = document.getElementById('playersList');
     if (!wrap) return;
+    const hintEl = document.getElementById('highlightHint');
+    if (hintEl) {
+      const hlPlayer = highlightedOwnerId !== null ? state.players[highlightedOwnerId] : null;
+      hintEl.textContent = hlPlayer
+        ? `正高亮：${hlPlayer.name} 的全部产业（再点取消）`
+        : '点击商贾可高亮其全部产业';
+    }
+
     wrap.innerHTML = state.players.map((p) => {
       const isTurn = p.id === state.currentTurn && state.phase !== 'GAME_OVER';
+      const isHl = highlightedOwnerId === p.id;
       const netWorth = p.bankrupt ? 0 : computeNetWorth(p.id);
-      const count = countOwnedProps(p.id);
+      const ownedList = Object.keys(state.props)
+        .map((id) => ({ id: Number(id), tile: getTile(Number(id)), prop: state.props[id] }))
+        .filter((x) => x.prop && x.prop.owner === p.id);
+      const count = ownedList.length;
       const isMe = (state.mode === 'online' && p.id === mySeatIndex) || (state.mode === 'ai' && p.id === 0);
       const tags = [];
       if (isTurn) tags.push('<span class="p-tag turn">行商中</span>');
@@ -1847,8 +2011,14 @@
 
       const showTakeover = state.mode === 'online' && myRole === 'host' && !p.online && !p.isAI && !p.bankrupt;
 
+      const propsHtml = ownedList.map(({ tile, prop }) => {
+        const dist = DATA.DISTRICTS[tile.district];
+        const lvTxt = prop.level > 0 && DATA.BUILD_SHORT ? `<span class="prop-lv">${escHtml(DATA.BUILD_SHORT[prop.level])}</span>` : '';
+        return `<button class="prop-chip${prop.mortgaged ? ' is-mortgaged' : ''}" type="button" data-prop-tile="${tile.id}" title="点击查看「${escHtml(tile.name)}」地契"><span class="prop-dot" style="background:${dist ? dist.color : p.color}"></span>${escHtml(tile.name)}${lvTxt}</button>`;
+      }).join('');
+
       return `
-        <div class="player-card${isTurn ? ' is-turn' : ''}${p.bankrupt ? ' is-bankrupt' : ''}" style="border-left-color:${p.color}">
+        <div class="player-card${isTurn ? ' is-turn' : ''}${isHl ? ' is-hl-selected' : ''}${p.bankrupt ? ' is-bankrupt' : ''}" data-hl-player="${p.id}" style="border-left-color:${p.color}" title="点击高亮 ${escHtml(p.name)} 名下所有产业">
           <div class="player-top">
             <div class="player-id">
               <span class="player-seal-mini" style="background:${p.color}">${p.seal}</span>
@@ -1864,12 +2034,32 @@
             <div><strong>${netWorth}</strong><span>总资产</span></div>
             <div><strong>${count}</strong><span>名下地契</span></div>
           </div>
+          <div class="player-props">${propsHtml}</div>
         </div>
       `;
     }).join('');
 
     wrap.querySelectorAll('[data-takeover]').forEach((btn) => {
-      btn.addEventListener('click', () => dispatchAction('takeoverAI', { seatIdx: Number(btn.dataset.takeover) }));
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dispatchAction('takeoverAI', { seatIdx: Number(btn.dataset.takeover) });
+      });
+    });
+
+    wrap.querySelectorAll('[data-prop-tile]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openTileInspector(Number(btn.dataset.propTile));
+      });
+    });
+
+    wrap.querySelectorAll('[data-hl-player]').forEach((card) => {
+      card.addEventListener('click', () => {
+        const pid = Number(card.dataset.hlPlayer);
+        highlightedOwnerId = highlightedOwnerId === pid ? null : pid;
+        renderBoardState();
+        renderPlayersList();
+      });
     });
   }
 
@@ -2002,8 +2192,21 @@
         const isCur = prop && !prop.mortgaged && prop.level === lv;
         return `<tr class="${isCur ? 'is-cur-lv' : ''}"><td>${DATA.BUILD_NAMES[lv]}（Lv.${lv}）</td><td>${display}</td></tr>`;
       }).join('');
+      const siblingsHtml = dist ? dist.tiles.map((sid) => {
+        const st = getTile(sid);
+        const sp = state.props[sid];
+        const so = sp ? state.players[sp.owner] : null;
+        return `<span class="deed-sib-chip${sid === tile.id ? ' is-cur' : ''}">${escHtml(st.name)}（${so ? escHtml(so.name) : '未售'}）</span>`;
+      }).join('') : '';
+      const distExplain = dist && dist.tiles.length >= 2
+        ? `顶部同色横杠表示<strong>「${escHtml(dist.name)}」</strong>（共 ${dist.tiles.length} 城）。集齐同色全部城池后，空地过路租金自动 <strong>×1.5</strong>！`
+        : '「皇城御坊」为全图唯一绝版御赐商坊，高价高租。';
       bodyHtml = `
-        <div><strong>当前东家：</strong>${owner ? `${escHtml(owner.name)}${prop.mortgaged ? '（已抵押）' : ''}` : '无主空地'}</div>
+        <div><strong>当前东家：</strong>${owner ? `<span style="color:${owner.color};font-weight:700">[${owner.seal}] ${escHtml(owner.name)}</span>${prop.mortgaged ? '（已抵押）' : ''}` : '无主空地（踏入即可购买）'}</div>
+        <div class="deed-district-note" style="border-left-color:${dist ? dist.color : 'var(--celadon)'}">
+          <div>${distExplain}</div>
+          ${siblingsHtml ? `<div class="deed-siblings">${siblingsHtml}</div>` : ''}
+        </div>
         <table class="deed-table">
           <tr><td>地契售价</td><td>${tile.price} 两</td></tr>
           <tr><td>每级扩建费</td><td>${tile.buildCost} 两</td></tr>
@@ -2011,8 +2214,18 @@
         </table>
       `;
     } else if (tile.type === 'station') {
+      const siblingsHtml = DATA.DISTRICTS.station.tiles.map((sid) => {
+        const st = getTile(sid);
+        const sp = state.props[sid];
+        const so = sp ? state.players[sp.owner] : null;
+        return `<span class="deed-sib-chip${sid === tile.id ? ' is-cur' : ''}">${escHtml(st.name)}（${so ? escHtml(so.name) : '未售'}）</span>`;
+      }).join('');
       bodyHtml = `
-        <div><strong>当前东家：</strong>${owner ? `${escHtml(owner.name)}${prop.mortgaged ? '（已抵押）' : ''}` : '无主驿站'}</div>
+        <div><strong>当前东家：</strong>${owner ? `<span style="color:${owner.color};font-weight:700">[${owner.seal}] ${escHtml(owner.name)}</span>${prop.mortgaged ? '（已抵押）' : ''}` : '无主驿站'}</div>
+        <div class="deed-district-note">
+          <div>全图共 4 座驿站，持有越多过路租金越高（50 / 100 / 200 / 400 两）：</div>
+          <div class="deed-siblings">${siblingsHtml}</div>
+        </div>
         <table class="deed-table">
           <tr><td>驿站售价</td><td>${tile.price} 两</td></tr>
           <tr><td>拥有 1 座驿站</td><td>50 两</td></tr>
@@ -2022,8 +2235,18 @@
         </table>
       `;
     } else if (tile.type === 'guild') {
+      const siblingsHtml = DATA.DISTRICTS.guild.tiles.map((sid) => {
+        const st = getTile(sid);
+        const sp = state.props[sid];
+        const so = sp ? state.players[sp.owner] : null;
+        return `<span class="deed-sib-chip${sid === tile.id ? ' is-cur' : ''}">${escHtml(st.name)}（${so ? escHtml(so.name) : '未售'}）</span>`;
+      }).join('');
       bodyHtml = `
-        <div><strong>当前东家：</strong>${owner ? `${escHtml(owner.name)}${prop.mortgaged ? '（已抵押）' : ''}` : '官营待售'}</div>
+        <div><strong>当前东家：</strong>${owner ? `<span style="color:${owner.color};font-weight:700">[${owner.seal}] ${escHtml(owner.name)}</span>${prop.mortgaged ? '（已抵押）' : ''}` : '官营待售'}</div>
+        <div class="deed-district-note">
+          <div>盐政司与漕运司为官营特许，租金随对手掷出的骰子点数浮动：</div>
+          <div class="deed-siblings">${siblingsHtml}</div>
+        </div>
         <table class="deed-table">
           <tr><td>特许权售价</td><td>${tile.price} 两</td></tr>
           <tr><td>拥有 1 司过路银</td><td>骰子点数 × 15 两</td></tr>
@@ -2060,6 +2283,126 @@
     document.getElementById('modalRedeemBtn')?.addEventListener('click', () => {
       dispatchAction('redeem', { tileId: tile.id });
     });
+  }
+
+  /* ------------------------------------------------------------------------
+     Interactive 5-Step Beginner Tutorial Tour (新手入门引导)
+     ------------------------------------------------------------------------ */
+  const TOUR_STEPS = [
+    {
+      title: '城池顶部的彩色横杠是什么？',
+      desc: '每座城池顶部的彩色横杠（如「淮扬」「吴越」「关中」）代表【同一商区】。只要买齐同一种颜色的全部城池，该商区所有空地的过路租金就会自动 ×1.5，横杠还会出现「★」垄断标记！',
+      targets: ['#tile-1', '#tile-3'],
+      pos: 'top',
+      visualHtml: `
+        <span class="legend-bar-demo" style="background:#4f8574">淮扬</span>
+        <span>扬州 + 苏州（2城同色）</span>
+        <span class="legend-bar-demo" style="background:#456b88">吴越</span>
+        <span>杭州 + 绍兴 + 金陵（3城同色）</span>
+      `
+    },
+    {
+      title: '一眼看清自己和对手买了哪些地',
+      desc: '还没人买的格子下方写着「售 200两」。买下以后，格子会立刻染上东家的浅色底纹、右上角盖上专属印章（如「董」），下方也会变成「租 XX两」直接告诉你过路租金！',
+      targets: ['#boardLegend'],
+      pos: 'top',
+      visualHtml: `
+        <div class="tour-mini-tile">
+          <div class="tour-mini-band">吴越</div>
+          <span class="tour-mini-stamp">董</span>
+          <div class="tour-mini-name">绍兴</div>
+          <div class="tour-mini-rent">租30两</div>
+        </div>
+        <div>
+          <div><strong>已购示例：</strong>带浅红底纹 + 右上角「董」字印章</div>
+          <div>再次踩中自家城池可扩建为 <span class="legend-shop-demo">茶</span> → <span class="legend-shop-demo">客</span> → <span class="legend-shop-demo">楼</span> → <span class="legend-shop-demo" style="background:var(--gold)">★庄</span>，租金成倍暴涨！</div>
+        </div>
+      `
+    },
+    {
+      title: '掷双骰行商与置业扩建',
+      desc: '轮到你时点击中庭的「🎲 掷骰行商」。掷出两枚相同点数（双骰）还能再掷一次！踏入无主城池时，中庭会弹出清晰的地契预览卡，显示售价、过路租、同色商区进度与购后余银。',
+      targets: ['#boardCenter'],
+      pos: 'bottom',
+      visualHtml: '<span>🎲 掷双骰前进 → 踏入空地选「购置」或「暂不购置」→ 踏入自家城池可扩建商铺 → 点「结束本回合」</span>'
+    },
+    {
+      title: '四大名角、兰亭赏银池与奇遇签',
+      desc: '每次经过右下角「京城启程」领 +300两（停留再赏 +100两）；所有商税与罚金都会存入左上角「兰亭雅集」赏银池，谁踩中谁全额领走！踩中「奇遇签」会抽随机事件。',
+      targets: ['#tile-14', '#poolPill'],
+      pos: 'bottom',
+      visualHtml: '<span>🏯 京城起点 +300两 · 🍵 兰亭领全部赏银池 · 🎋 奇遇签随机事件 · 🏮 大理寺禁足可保释或掷双骰</span>'
+    },
+    {
+      title: '一键高亮我的全部产业与抵押救急',
+      desc: '右侧「商贾账簿」每位玩家卡片里会直接列出已购地契小标签；点击任意玩家卡片，就能在棋盘上一键高亮他的全部产业！如果现银不够付租，点任意自家地契或「名下地契」即可抵押筹银。',
+      targets: ['#sidePlayers'],
+      pos: 'top',
+      visualHtml: '<span>💡 提示：对局中随时点棋盘任意格子都能查看完整租金表；想重温引导随时点顶栏「新手引导」！</span>'
+    }
+  ];
+
+  function clearTourHighlights() {
+    document.querySelectorAll('.tour-focus').forEach((el) => el.classList.remove('tour-focus'));
+  }
+
+  function renderTourStep() {
+    const overlay = document.getElementById('tourOverlay');
+    if (!overlay || !tourOpen) return;
+    const step = TOUR_STEPS[tourStep];
+    if (!step) return;
+
+    clearTourHighlights();
+
+    // Only highlight real game elements when gameView is visible
+    const inGame = !document.getElementById('gameView')?.hidden;
+    overlay.classList.toggle('pos-top', inGame && step.pos === 'top');
+    overlay.classList.toggle('pos-center', !inGame || step.pos === 'center');
+
+    if (inGame && Array.isArray(step.targets)) {
+      if (step.targets.includes('#sidePlayers')) {
+        // Ensure Players tab is active on mobile
+        document.querySelector('#sideTabs [data-side="players"]')?.click();
+      }
+      step.targets.forEach((sel) => {
+        const target = document.querySelector(sel);
+        if (target) target.classList.add('tour-focus');
+      });
+    }
+
+    document.getElementById('tourStepPill').textContent = `新手引导 · ${tourStep + 1} / ${TOUR_STEPS.length}`;
+    document.getElementById('tourTitle').textContent = step.title;
+    document.getElementById('tourDesc').textContent = step.desc;
+    document.getElementById('tourVisual').innerHTML = step.visualHtml || '';
+
+    const dotsWrap = document.getElementById('tourDots');
+    dotsWrap.innerHTML = TOUR_STEPS.map((_, idx) =>
+      `<span class="tour-dot${idx === tourStep ? ' active' : ''}"></span>`
+    ).join('');
+
+    const prevBtn = document.getElementById('tourPrevBtn');
+    const nextBtn = document.getElementById('tourNextBtn');
+    prevBtn.hidden = tourStep === 0;
+    nextBtn.textContent = tourStep === TOUR_STEPS.length - 1 ? '开始行商！' : '下一步 →';
+  }
+
+  function startTutorial(stepIdx) {
+    const overlay = document.getElementById('tourOverlay');
+    if (!overlay) return;
+    tourStep = Math.max(0, Math.min(TOUR_STEPS.length - 1, stepIdx || 0));
+    tourOpen = true;
+    overlay.hidden = false;
+    renderTourStep();
+  }
+
+  function closeTutorial(markSeen) {
+    const overlay = document.getElementById('tourOverlay');
+    tourOpen = false;
+    clearTourHighlights();
+    if (overlay) overlay.hidden = true;
+    if (markSeen !== false) {
+      try { localStorage.setItem(TUTORIAL_KEY, '1'); } catch (e) {}
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -2302,8 +2645,32 @@
       document.getElementById('rulesModal').classList.add('open');
     });
 
+    document.getElementById('tutorialBtn')?.addEventListener('click', () => startTutorial(0));
+    document.getElementById('tourSkipBtn')?.addEventListener('click', () => closeTutorial(true));
+    document.getElementById('tourPrevBtn')?.addEventListener('click', () => {
+      if (tourStep > 0) {
+        tourStep -= 1;
+        renderTourStep();
+      }
+    });
+    document.getElementById('tourNextBtn')?.addEventListener('click', () => {
+      if (tourStep < TOUR_STEPS.length - 1) {
+        tourStep += 1;
+        renderTourStep();
+      } else {
+        closeTutorial(true);
+      }
+    });
+    document.getElementById('tourOverlay')?.addEventListener('click', (e) => {
+      if (e.target.id === 'tourOverlay') closeTutorial(true);
+    });
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (tourOpen) {
+          closeTutorial(true);
+          return;
+        }
         document.getElementById('tileModal').classList.remove('open');
         document.getElementById('cardModal').classList.remove('open');
         document.getElementById('rulesModal').classList.remove('open');

@@ -41,6 +41,7 @@
         <button class="btn btn-sm btn-room" id="topbarRoomBtn" type="button" hidden title="点击复制邀请链接">
           房号 <strong id="topbarRoomCode"></strong> · 复制链接
         </button>
+        <button class="btn btn-sm btn-guide" id="tutorialBtn" type="button" title="5 步快速上手交互引导">新手引导</button>
         <button class="btn btn-sm" id="rulesBtn" type="button">商道卷宗</button>
         <button class="btn btn-sm" id="soundBtn" type="button" aria-pressed="true">🔊 音效开</button>
         <button class="btn btn-sm" id="themeBtn" type="button">🌙 松烟夜读</button>
@@ -268,6 +269,7 @@
               </div>
             </div>
 
+            <div class="decision-preview" id="decisionPreview" hidden></div>
             <div class="action-bar" id="actionBar"></div>
 
             <div class="emote-bar" id="emoteBar" aria-label="快捷雅趣表情">
@@ -279,6 +281,26 @@
 
             <div class="float-layer" id="floatLayer" aria-hidden="true"></div>
           </div>
+        </div>
+      </div>
+
+      <!-- Board Visual Legend Strip (格面图例) -->
+      <div class="board-legend" id="boardLegend" aria-label="棋盘格面图例说明">
+        <div class="legend-item" title="相同颜色顶部横杠属于同一商区，集齐该色全部城池后空地过路租金自动 ×1.5">
+          <span class="legend-bar-demo">淮扬</span>
+          <span>顶部彩杠 = 同色商区（集齐租 ×1.5）</span>
+        </div>
+        <div class="legend-item" title="买下地契后，格面右上角盖上东家印章并带同色底纹">
+          <span class="legend-owner-demo">董</span>
+          <span>右上印章 = 已购归属</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-tag-demo">售 / 租</span>
+          <span>未售价格 / 已购过路租</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-shop-demo">茶·客·楼·★</span>
+          <span>商铺扩建等级</span>
         </div>
       </div>
     </div>
@@ -293,7 +315,10 @@
 
       <section class="side-section active" id="sidePlayers">
         <div class="side-head">
-          <h2>商贾账簿</h2>
+          <div>
+            <h2>商贾账簿</h2>
+            <span class="side-meta" id="highlightHint">点击商贾可高亮其全部产业</span>
+          </div>
           <button class="btn btn-xs" id="backLobbyBtn" type="button">返回大厅</button>
         </div>
         <div class="players-list" id="playersList"></div>
@@ -383,6 +408,26 @@
       <div class="victory-actions">
         <button class="btn btn-vermilion" id="playAgainBtn" type="button">再来一局</button>
         <button class="btn" id="victoryLobbyBtn" type="button">返回大厅</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive 5-Step Beginner Tutorial Tour (新手入门引导) -->
+  <div class="tour-overlay" id="tourOverlay" role="dialog" aria-modal="true" aria-labelledby="tourTitle" hidden>
+    <div class="tour-card" id="tourCard">
+      <div class="tour-head">
+        <span class="tour-step-pill" id="tourStepPill">新手引导 · 1 / 5</span>
+        <button class="tour-skip-btn" id="tourSkipBtn" type="button">跳过引导</button>
+      </div>
+      <h3 class="tour-title" id="tourTitle"></h3>
+      <p class="tour-desc" id="tourDesc"></p>
+      <div class="tour-visual" id="tourVisual"></div>
+      <div class="tour-foot">
+        <div class="tour-dots" id="tourDots"></div>
+        <div class="tour-btns">
+          <button class="btn btn-sm" id="tourPrevBtn" type="button">上一步</button>
+          <button class="btn btn-vermilion btn-sm" id="tourNextBtn" type="button">下一步 →</button>
+        </div>
       </div>
     </div>
   </div>
