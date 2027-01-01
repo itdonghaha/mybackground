@@ -32,7 +32,7 @@ window.MONOPOLY_DATA = (function () {
     { id: 1,  row: 8, col: 7, type: 'city',    name: '扬州', district: 'huaiyang', price: 120, buildCost: 80,  rents: [18, 55, 130, 240, 380] },
     { id: 2,  row: 8, col: 6, type: 'fate',    name: '奇遇签', icon: '🎋', desc: '抽取一张商道奇遇签' },
     { id: 3,  row: 8, col: 5, type: 'city',    name: '苏州', district: 'huaiyang', price: 140, buildCost: 80,  rents: [22, 65, 150, 270, 420] },
-    { id: 4,  row: 8, col: 4, type: 'tax',     name: '市舶司税', icon: '⚖️', amount: 150, desc: '缴纳商税 150 两（汇入兰亭赏银池）' },
+    { id: 4,  row: 8, col: 4, type: 'tax',     name: '市舶司税', icon: '⚖️', amount: 150, desc: '按总资产 8% 缴纳商税（80~150 两，汇入兰亭赏银池）' },
     { id: 5,  row: 8, col: 3, type: 'station', name: '江南驿', district: 'station', icon: '🐎', price: 200 },
     { id: 6,  row: 8, col: 2, type: 'city',    name: '杭州', district: 'wuyue',    price: 180, buildCost: 100, rents: [28, 85, 190, 330, 500] },
     { id: 7,  row: 8, col: 1, type: 'jail',    name: '大理寺', icon: '🏮', desc: '路过探访无碍；禁足需双骰或缴 100 两保释' },
@@ -73,14 +73,14 @@ window.MONOPOLY_DATA = (function () {
     { id: 'canal-repair', title: '运河疏浚捐银', text: '江南漕运修缮河堤，商号按例捐助工银，汇入兰亭赏银池。', kind: 'tax', value: 180, effect: '捐银 -180 两' },
     { id: 'storm-delay', title: '风雨阻道', text: '突逢急雨，货船延误赔付违约金，汇入兰亭赏银池。', kind: 'tax', value: 140, effect: '赔付 -140 两' },
     { id: 'roof-tax', title: '商铺修缮令', text: '入冬前检修商号屋檐，每座已建商铺（每级）需花修缮费 45 两。', kind: 'repair', value: 45, effect: '每级商铺支出 45 两' },
-    { id: 'go-start', title: '快马返京', text: '接京城急书，快马直奔「京城启程」，立即领取 300 两俸禄！', kind: 'moveTo', target: 0, collectStart: true, effect: '直达京城启程并领 300 两' },
+    { id: 'go-start', title: '快马返京', text: '接京城急书，快马直奔「京城启程」，经起点领 300 两俸禄，停驻再赏 100 两！', kind: 'moveTo', target: 0, collectStart: true, effect: '直达京城启程（共得 +400 两）' },
     { id: 'go-lanting', title: '兰亭赴约', text: '友人邀你共赴「兰亭雅集」，径直前往领走赏银池！', kind: 'moveTo', target: 14, collectStart: true, effect: '直达兰亭雅集' },
     { id: 'go-changan', title: '长安盛会', text: '西市万商云集，乘驿车直赴「长安」，若途经起点可领俸禄。', kind: 'moveTo', target: 18, collectStart: true, effect: '直达长安' },
     { id: 'go-zijin', title: '御赐巡坊', text: '奉旨巡察「紫禁坊」，看看皇城绝版商坊花落谁家。', kind: 'moveTo', target: 27, collectStart: true, effect: '直达紫禁坊' },
     { id: 'step-back', title: '折返寻墨', text: '行囊遗落诗卷，回退 3 步寻回。', kind: 'moveRel', delta: -3, effect: '后退 3 格' },
     { id: 'step-forward', title: '顺风扬帆', text: '东风助力，轻舟疾行前进 3 步！', kind: 'moveRel', delta: 3, effect: '前进 3 格' },
     { id: 'go-jail', title: '账簿抽检', text: '突遇官府临时抽核商税，须赴「大理寺」配合核查。', kind: 'jail', effect: '移送大理寺禁足' },
-    { id: 'lucky-dice', title: '墨竹呈祥', text: '偶得名家墨竹真迹转手卖出，获利 220 两并获额外行动气运。', kind: 'cash', value: 220, effect: '获银 +220 两' }
+    { id: 'lucky-dice', title: '墨竹呈祥', text: '偶得名家墨竹真迹转手卖出，获利 220 两并获额外行动气运。', kind: 'cash', value: 220, extraRoll: true, effect: '获银 +220 两 · 再掷一次' }
   ];
 
   return {
@@ -88,6 +88,7 @@ window.MONOPOLY_DATA = (function () {
     AI_NAMES,
     BUILD_NAMES,
     DISTRICTS,
-    TILES
+    TILES,
+    FATE_CARDS
   };
 })();
