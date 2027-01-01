@@ -347,6 +347,48 @@ body::before {
 .game-kind { font-size: 11.5px; color: var(--ink-muted); }
 .play-chip { font-size: 12px; font-weight: 700; color: var(--vermilion); letter-spacing: 0.05em; }
 
+/* Standalone Multiplayer Feature Banner (墨韵富甲) */
+.mp-feature-card {
+  margin-top: 18px;
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  padding: 22px 24px;
+  background: var(--card); border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow); text-decoration: none; color: inherit;
+  position: relative; transition: transform 0.22s ease, border-color 0.22s ease;
+}
+.mp-feature-card::before {
+  content: ''; position: absolute; inset: 5px;
+  border: 1px dashed var(--line); pointer-events: none;
+}
+.mp-feature-card:hover {
+  transform: translateY(-2px); border-color: var(--vermilion);
+}
+.mp-feature-left {
+  display: flex; align-items: flex-start; gap: 16px; min-width: 0; position: relative; z-index: 1;
+}
+.mp-feature-seal {
+  width: 46px; height: 46px; border-radius: 5px; flex-shrink: 0;
+  background: var(--vermilion); color: #fdfaf5;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 21px; font-weight: 700; line-height: 1;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.3);
+}
+.mp-feature-info { min-width: 0; }
+.mp-feature-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+.mp-badge-live {
+  font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 2px;
+  background: var(--celadon-soft); color: var(--celadon); border: 1px solid rgba(60, 100, 88, 0.3);
+  letter-spacing: 0.05em;
+}
+.mp-badge-sub { font-size: 11.5px; color: var(--ink-muted); }
+.mp-feature-title { font-size: 1.12rem; font-weight: 700; color: var(--ink); margin-bottom: 5px; letter-spacing: 0.04em; }
+.mp-feature-desc { font-size: 13px; color: var(--ink-soft); line-height: 1.65; }
+.mp-feature-cta { flex-shrink: 0; position: relative; z-index: 1; }
+@media (max-width: 720px) {
+  .mp-feature-card { flex-direction: column; align-items: stretch; padding: 18px 16px; gap: 14px; }
+  .mp-feature-cta { width: 100%; }
+}
+
 /* Projects */
 .proj-grid {
   display: grid;

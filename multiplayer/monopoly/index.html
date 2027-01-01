@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="墨韵富甲 · 九州商道 — 支持 2~4 人 P2P 在线联机、单机人机与同屏轮流的水墨古风大富翁 · donghaha.online">
+  <meta name="theme-color" content="#f4efe6" id="themeColorMeta">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23a93429'/%3E%3Crect x='5' y='5' width='54' height='54' rx='6' fill='none' stroke='%23fdfaf5' stroke-opacity='0.45' stroke-width='2.5'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Songti SC,STSong,SimSun,serif' font-size='36' font-weight='700' fill='%23fdfaf5'%3E%E8%91%A3%3C/text%3E%3C/svg%3E">
+  <title>墨韵富甲 · 九州商道大富翁 | donghaha.online</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('donghaha_ink_theme');
+        if (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          saved = 'dark';
+        }
+        var theme = saved === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        var meta = document.getElementById('themeColorMeta');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#141618' : '#f4efe6');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a class="back-link" href="../../index.html#games" title="返回墨韵小筑主页">← 墨韵小筑</a>
+        <div class="game-brand">
+          <span class="seal">富</span>
+          <div class="game-brand-text">
+            <span class="game-brand-name">墨韵富甲 · 九州商道</span>
+            <span class="game-brand-sub" id="topbarModeLabel">水墨大富翁 · P2P 联机版</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-sm btn-room" id="topbarRoomBtn" type="button" hidden title="点击复制邀请链接">
+          房号 <strong id="topbarRoomCode"></strong> · 复制链接
+        </button>
+        <button class="btn btn-sm" id="rulesBtn" type="button">商道卷宗</button>
+        <button class="btn btn-sm" id="soundBtn" type="button" aria-pressed="true">🔊 音效开</button>
+        <button class="btn btn-sm" id="themeBtn" type="button">🌙 松烟夜读</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================
+       Lobby / Match Setup Screen
+       ====================================================================== -->
+  <main class="lobby-wrap" id="lobbyView">
+    <section class="lobby-card">
+      <div class="lobby-hero">
+        <div class="lobby-badge">零后端直连 · 支持 2~4 人在线联机 / 人机 / 同屏</div>
+        <h1>墨韵富甲 · <span class="accent-word">九州商道</span></h1>
+        <p class="lobby-desc">
+          一纸九州舆图，廿八处名城驿站。掷双骰游历江南长安、置地建铺、收租筹银、抽奇遇签，可建房发链接邀好友实时对弈，亦可独酌与 AI 商贾博弈。
+        </p>
+      </div>
+
+      <div class="mode-tabs" id="modeTabs" role="tablist">
+        <button class="mode-tab active" data-mode="online" type="button" role="tab" aria-selected="true">
+          <span class="mode-tab-title">🌐 在线联机</span>
+          <span class="mode-tab-sub">房号 / 链接 P2P 约战</span>
+        </button>
+        <button class="mode-tab" data-mode="ai" type="button" role="tab" aria-selected="false">
+          <span class="mode-tab-title">🤖 单机人机</span>
+          <span class="mode-tab-sub">随时开局 · 智能商贾 AI</span>
+        </button>
+        <button class="mode-tab" data-mode="local" type="button" role="tab" aria-selected="false">
+          <span class="mode-tab-title">🎴 同屏轮流</span>
+          <span class="mode-tab-sub">2~4 人共用一台设备</span>
+        </button>
+      </div>
+
+      <!-- Mode 1: Online P2P Panel -->
+      <div class="mode-panel" id="panelOnline">
+        <div class="online-entry" id="onlineEntry">
+          <div class="form-row two-col">
+            <label class="field">
+              <span class="field-label">你的商号昵称</span>
+              <input class="input" id="onlineNameInput" type="text" maxlength="10" placeholder="如：江南董掌柜" value="董掌柜">
+            </label>
+            <div class="field">
+              <span class="field-label">选择你的朱砂印章</span>
+              <div class="seal-picker" id="onlineSealPicker"></div>
+            </div>
+          </div>
+
+          <div class="online-split">
+            <div class="online-box">
+              <h3>创建新雅局（房主）</h3>
+              <p class="hint">生成 6 位房号与专属邀请链接，发给微信 / QQ 好友点开即入局，支持不足 4 人时由 AI 补位。</p>
+              <div class="form-row two-col compact">
+                <label class="field">
+                  <span class="field-label">初始银两</span>
+                  <select class="select" id="onlineStartCash">
+                    <option value="2000">2000 两（紧凑）</option>
+                    <option value="3000" selected>3000 两（标准）</option>
+                    <option value="4500">4500 两（豪商）</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="field-label">胜负规则</span>
+                  <select class="select" id="onlineRuleMode">
+                    <option value="0">经典破产淘汰</option>
+                    <option value="25" selected>25 回合封榜（推荐）</option>
+                    <option value="40">40 回合封榜</option>
+                  </select>
+                </label>
+              </div>
+              <button class="btn btn-vermilion btn-block" id="createRoomBtn" type="button">创建联机房间</button>
+            </div>
+
+            <div class="online-box">
+              <h3>加入好友雅局</h3>
+              <p class="hint">输入好友分享的 6 位房间号，或直接打开好友发来的邀请链接自动填入。</p>
+              <label class="field">
+                <span class="field-label">6 位房间号</span>
+                <input class="input room-code-input" id="joinCodeInput" type="text" maxlength="8" placeholder="例如：M8K2A9" autocomplete="off">
+              </label>
+              <button class="btn btn-celadon btn-block" id="joinRoomBtn" type="button">输入房号入局</button>
+            </div>
+          </div>
+
+          <div class="net-status" id="onlineStatus" hidden></div>
+        </div>
+
+        <!-- Connected Room Waiting Area -->
+        <div class="room-stage" id="roomStage" hidden>
+          <div class="room-header">
+            <div>
+              <div class="room-code-row">
+                <span class="room-badge">联机雅局已开启</span>
+                <span class="room-code-big" id="roomCodeDisplay">------</span>
+              </div>
+              <p class="hint" id="roomRoleHint">等待好友入局，至少 2 位商贾（含 AI）即可启程。</p>
+            </div>
+            <div class="room-header-actions">
+              <button class="btn btn-vermilion btn-sm" id="copyInviteBtn" type="button">复制邀请链接</button>
+              <button class="btn btn-sm" id="copyCodeBtn" type="button">复制房号</button>
+              <button class="btn btn-sm" id="leaveRoomBtn" type="button">退出房间</button>
+            </div>
+          </div>
+
+          <div class="room-seats" id="roomSeats"></div>
+
+          <div class="room-host-controls" id="roomHostControls" hidden>
+            <button class="btn btn-sm" id="addAiSeatBtn" type="button">+ 添加 AI 商贾补位</button>
+            <button class="btn btn-sm" id="removeAiSeatBtn" type="button">- 移除末位 AI</button>
+            <button class="btn btn-ink" id="startOnlineGameBtn" type="button">启程开局 →</button>
+          </div>
+          <div class="room-guest-controls" id="roomGuestControls" hidden>
+            <button class="btn btn-celadon" id="toggleReadyBtn" type="button">准备就绪</button>
+            <span class="hint">等待房主点击「启程开局」…</span>
+          </div>
+
+          <div class="lobby-chat">
+            <div class="lobby-chat-list" id="lobbyChatList"></div>
+            <form class="chat-form" id="lobbyChatForm">
+              <input class="input" id="lobbyChatInput" type="text" maxlength="80" placeholder="在候客厅说句话…" autocomplete="off">
+              <button class="btn btn-sm" type="submit">发送</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode 2: Solo AI Panel -->
+      <div class="mode-panel" id="panelAi" hidden>
+        <div class="form-row two-col">
+          <label class="field">
+            <span class="field-label">你的商号昵称</span>
+            <input class="input" id="aiPlayerName" type="text" maxlength="10" value="董掌柜">
+          </label>
+          <label class="field">
+            <span class="field-label">AI 对手人数</span>
+            <select class="select" id="aiOpponentCount">
+              <option value="1">1 位 AI（1v1 轻快对决）</option>
+              <option value="2">2 位 AI（三人商战）</option>
+              <option value="3" selected>3 位 AI（四人九州大局）</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row two-col">
+          <label class="field">
+            <span class="field-label">初始银两</span>
+            <select class="select" id="aiStartCash">
+              <option value="2000">2000 两（紧凑）</option>
+              <option value="3000" selected>3000 两（标准）</option>
+              <option value="4500">4500 两（豪商）</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">胜负规则</span>
+            <select class="select" id="aiRuleMode">
+              <option value="0">经典破产淘汰</option>
+              <option value="25" selected>25 回合封榜</option>
+              <option value="40">40 回合封榜</option>
+            </select>
+          </label>
+        </div>
+        <button class="btn btn-ink btn-lg btn-block" id="startAiBtn" type="button">启程游商 · 开始人机对局</button>
+      </div>
+
+      <!-- Mode 3: Local Hot-seat Panel -->
+      <div class="mode-panel" id="panelLocal" hidden>
+        <div class="form-row two-col">
+          <label class="field">
+            <span class="field-label">初始银两</span>
+            <select class="select" id="localStartCash">
+              <option value="2000">2000 两（紧凑）</option>
+              <option value="3000" selected>3000 两（标准）</option>
+              <option value="4500">4500 两（豪商）</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">胜负规则</span>
+            <select class="select" id="localRuleMode">
+              <option value="0">经典破产淘汰</option>
+              <option value="25" selected>25 回合封榜</option>
+              <option value="40">40 回合封榜</option>
+            </select>
+          </label>
+        </div>
+        <div class="local-seats" id="localSeatsConfig"></div>
+        <button class="btn btn-ink btn-lg btn-block" id="startLocalBtn" type="button">同屏启程 · 开始多人对局</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       Main Tabletop Game Screen
+       ====================================================================== -->
+  <main class="game-wrap" id="gameView" hidden>
+    <div class="board-column">
+      <div class="board-frame">
+        <div class="board-grid" id="boardGrid">
+          <!-- 28 perimeter tiles are rendered here by game.js -->
+
+          <!-- Center 6x6 Courtyard -->
+          <div class="board-center" id="boardCenter">
+            <div class="center-top">
+              <div class="round-pill" id="roundPill">第 1 回合</div>
+              <div class="pool-pill" id="poolPill" title="所有商税与罚金汇入兰亭雅集，踏入左上角兰亭即可领走">
+                兰亭赏银 <strong id="poolAmount">200</strong> 两
+              </div>
+            </div>
+
+            <div class="center-title-wrap">
+              <div class="center-watermark" aria-hidden="true">九州商道</div>
+              <div class="turn-banner" id="turnBanner">轮到 董掌柜 行商</div>
+              <div class="turn-sub" id="turnSub">点击下方「掷骰行商」开启本回合</div>
+            </div>
+
+            <div class="dice-stage" id="diceStage">
+              <div class="die" id="die1" data-val="1" aria-label="第一枚骰子">
+                <span class="pip p1"></span><span class="pip p2"></span><span class="pip p3"></span>
+                <span class="pip p4"></span><span class="pip p5"></span><span class="pip p6"></span>
+                <span class="pip p7"></span><span class="pip p8"></span><span class="pip p9"></span>
+              </div>
+              <div class="die" id="die2" data-val="6" aria-label="第二枚骰子">
+                <span class="pip p1"></span><span class="pip p2"></span><span class="pip p3"></span>
+                <span class="pip p4"></span><span class="pip p5"></span><span class="pip p6"></span>
+                <span class="pip p7"></span><span class="pip p8"></span><span class="pip p9"></span>
+              </div>
+            </div>
+
+            <div class="action-bar" id="actionBar"></div>
+
+            <div class="emote-bar" id="emoteBar" aria-label="快捷雅趣表情">
+              <button class="emote-btn" data-emote="🍵 慢品清茶" type="button" title="慢品清茶">🍵</button>
+              <button class="emote-btn" data-emote="👏 妙哉好手" type="button" title="妙哉好手">👏</button>
+              <button class="emote-btn" data-emote="💸 破费破费" type="button" title="破费破费">💸</button>
+              <button class="emote-btn" data-emote="🎲 祈求双骰" type="button" title="祈求双骰">🎲</button>
+            </div>
+
+            <div class="float-layer" id="floatLayer" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Side Panel: Players, Event Log / Chat, Deeds -->
+    <aside class="side-panel" id="sidePanel">
+      <div class="side-tabs" id="sideTabs">
+        <button class="side-tab active" data-side="players" type="button">商贾账簿</button>
+        <button class="side-tab" data-side="log" type="button">商道纪事</button>
+        <button class="side-tab" data-side="deeds" type="button">名下地契</button>
+      </div>
+
+      <section class="side-section active" id="sidePlayers">
+        <div class="side-head">
+          <h2>商贾账簿</h2>
+          <button class="btn btn-xs" id="backLobbyBtn" type="button">返回大厅</button>
+        </div>
+        <div class="players-list" id="playersList"></div>
+      </section>
+
+      <section class="side-section" id="sideLog">
+        <div class="side-head">
+          <h2>商道纪事</h2>
+          <span class="side-meta" id="onlineBadgeMeta">单机对局</span>
+        </div>
+        <div class="log-list" id="logList"></div>
+        <form class="chat-form" id="gameChatForm" hidden>
+          <input class="input" id="gameChatInput" type="text" maxlength="80" placeholder="发送对局传书…" autocomplete="off">
+          <button class="btn btn-sm" type="submit">发送</button>
+        </form>
+      </section>
+
+      <section class="side-section" id="sideDeeds">
+        <div class="side-head">
+          <h2>地契与抵押</h2>
+          <span class="side-meta">点击棋盘任意格可查地契</span>
+        </div>
+        <div class="deeds-list" id="deedsList"></div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Tile Inspector Modal -->
+  <div class="modal-backdrop" id="tileModal" role="dialog" aria-modal="true" aria-labelledby="tileModalTitle">
+    <div class="modal-card tile-deed-card">
+      <div class="deed-banner" id="tileModalBanner">
+        <span class="deed-district" id="tileModalDistrict"></span>
+        <h3 id="tileModalTitle"></h3>
+        <button class="close-btn" id="closeTileModal" type="button" aria-label="关闭地契">×</button>
+      </div>
+      <div class="deed-body" id="tileModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Fate / Encounter Card Modal -->
+  <div class="modal-backdrop" id="cardModal" role="dialog" aria-modal="true" aria-labelledby="cardModalTitle">
+    <div class="modal-card fate-card">
+      <div class="fate-stamp">奇遇签</div>
+      <h3 id="cardModalTitle"></h3>
+      <p class="fate-text" id="cardModalText"></p>
+      <div class="fate-effect" id="cardModalEffect"></div>
+      <button class="btn btn-vermilion" id="closeCardModal" type="button">收下此签</button>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div class="modal-backdrop" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="modal-card rules-card">
+      <div class="modal-head">
+        <h3 id="rulesTitle">商道卷宗 · 游玩指南</h3>
+        <button class="close-btn" id="closeRulesModal" type="button" aria-label="关闭规则">×</button>
+      </div>
+      <div class="rules-body">
+        <h4>一、基本行商规则</h4>
+        <ul>
+          <li><strong>双骰前行</strong>：每回合掷两枚骰子按点数顺时针游历九州；掷出<strong>双骰</strong>可额外再掷一次，但连续三次双骰会被请入「大理寺禁足」。</li>
+          <li><strong>京城俸禄</strong>：每次经过起点「京城启程」领 <code>+300 两</code>，恰好停留再获 <code>+100 两</code> 犒赏。</li>
+          <li><strong>购地建铺</strong>：踏入无主城池可买下地契；再次踏入自家城池可扩建商铺（茶肆 → 客栈 → 酒楼 → 鎏金大钱庄），租金逐级大涨。</li>
+          <li><strong>商区垄断</strong>：集齐同一颜色商区的全部城池后，该区空地租金自动 <strong>×1.5</strong>！</li>
+          <li><strong>驿站与官营特许</strong>：拥有 1~4 座驿站租金依次为 <code>50 / 100 / 200 / 400 两</code>；盐政司/漕运司按骰子点数 <code>×15</code>（同拥两司 <code>×30</code>）收租。</li>
+          <li><strong>兰亭雅集赏银池</strong>：所有市舶司商税与奇遇罚金会汇入「兰亭雅集」，踏入左上角兰亭即可全额领走。</li>
+          <li><strong>抵押救急</strong>：现金不足付租时进入筹银状态，可点击「名下地契」或棋盘格子抵押产业换取 50% 现银，资金宽裕后再按 55% 赎回。</li>
+        </ul>
+        <h4>二、P2P 在线联机说明</h4>
+        <ul>
+          <li>采用 WebRTC（PeerJS）纯前端点对点通信，无需服务器，直接运行在 <code>donghaha.online</code>。</li>
+          <li>房主建房后点击<strong>「复制邀请链接」</strong>发给好友，对方在手机或电脑浏览器打开即自动填入房号入局。</li>
+          <li>若人数不足 4 人，房主可一键添加 AI 商贾补位；若对局中某位好友意外断线，房主可将其交由 AI 托管继续完成棋局。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Settlement Modal -->
+  <div class="modal-backdrop" id="victoryModal" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+    <div class="modal-card victory-card">
+      <div class="victory-seal">封榜</div>
+      <h2 id="victoryTitle">九州首富揭晓</h2>
+      <p class="victory-sub" id="victorySub"></p>
+      <div class="ranking-list" id="rankingList"></div>
+      <div class="victory-actions">
+        <button class="btn btn-vermilion" id="playAgainBtn" type="button">再来一局</button>
+        <button class="btn" id="victoryLobbyBtn" type="button">返回大厅</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="board-data.js"></script>
+  <script src="net.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

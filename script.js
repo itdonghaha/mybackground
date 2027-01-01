@@ -1251,6 +1251,7 @@
       { title: '重览开场展卷动画', sub: '再次欣赏宣纸双扉水墨开场过场', kw: 'intro 动画 开场 展卷', tag: '雅趣', run: () => replayIntro() },
       { title: '打开时光卷轴与书签夹', sub: '按时间线一览全部随笔、知识库与词云索引', kw: 'archive timeline 归档 书签 墨签 标签', tag: '卷轴', run: () => openArchive('timeline') },
       { title: '开关「清风竹影」飘叶氛围', sub: '切换页面两侧轻柔墨竹飘叶动态效果', kw: 'bamboo 竹叶 飘叶 特效', tag: '氛围', run: () => toggleBambooFx() },
+      { title: '开局「墨韵富甲」在线联机大富翁', sub: '支持 2~4 人 P2P 房号联机、单机人机与同屏轮流', kw: 'monopoly 大富翁 富甲 联机 多人 商道', tag: '联机', run: () => { window.location.href = 'multiplayer/monopoly/'; } },
       { title: '前往游艺清欢 · 在线小游戏', sub: '跳转至八款纯前端小游戏雅集入口', kw: 'games 小游戏 围棋 五子棋 2048 扫雷', tag: '跳转', run: () => document.getElementById('games')?.scrollIntoView({ behavior: 'smooth' }) },
       { title: '返回卷首顶部', sub: '平滑滚动回到主页顶端', kw: 'top 顶部 回到顶部', tag: '跳转', run: () => window.scrollTo({ top: 0, behavior: 'smooth' }) }
     ].filter((a) => !ql || a.title.toLowerCase().includes(ql) || a.sub.toLowerCase().includes(ql) || a.kw.toLowerCase().includes(ql));
